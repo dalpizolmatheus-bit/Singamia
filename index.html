@@ -384,6 +384,7 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
+const APP_VER='11 · 03/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -740,7 +741,7 @@ Object.keys(ENT).forEach(k=>{VIEWS[k]=()=>{const E=ENT[k],f=S.f.cad,q=f.q.trim()
 // ---------------- backup ----------------
 VIEWS.bkp=()=>head({title:'Backup e configurações'})+`<div class="pc">
  ${card('Configurações',null,btn('Editar','editCfg','','',IC.edit),`<div class="form">${[['Nome do laboratório',DB.config.lab],['Diagnóstico P30 após a TE',DB.config.d30+' dias'],['Diagnóstico P60 após a TE',DB.config.d60+' dias'],['Taxa de serviço (OPU)',brl(DB.config.precos.opu)],['Preço por km',brl(DB.config.precos.km)],['Preço por embrião',brl(DB.config.precos.embriao)],['Embrião descartado',brl(DB.config.precos.descarte)],['Congelamento DT',brl(DB.config.precos.dt)],['Vitrificação',brl(DB.config.precos.vt)],['Preço por prenhez',brl(DB.config.precos.prenhez)]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`)}
- ${card('Dados deste aparelho',null,'',`<div class="form"><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar backup','import','','',IC.up)}${btn('Importar cadastros','importMerge','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}${btn('Carregar dados de exemplo','sample','','tr')}${btn('Apagar tudo','wipe','','neg')}</div>`)}
+ ${card('Dados deste aparelho',null,'',`<div class="form"><div><span>Versão do app</span><b>${APP_VER}</b></div><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar backup','import','','',IC.up)}${btn('Importar cadastros','importMerge','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}${btn('Carregar dados de exemplo','sample','','tr')}${btn('Apagar tudo','wipe','','neg')}</div>`)}
  <div class="strip"><span>Os dados ficam salvos neste navegador. Exporte o backup com frequência. A sincronização entre usuários fica para a próxima etapa.</span></div></div>`;
 
 
@@ -962,7 +963,9 @@ const ACT={
  csvTE:()=>showText('Transferências (CSV)',csvTE(),'labfiv-tes-'+today()+'.csv','text/csv'),
  csvRel:()=>{const {h,r}=relData();showText('Relatório (CSV)',[[h,'aspiracoes','oocitos','viaveis','embrioes','blasto','tes','prenhez_p30'].join(';'),...r.map(x=>[x.l,x.n,x.oo,x.vi,x.emb,pct(x.emb,x.cult),x.te,pct(x.p30,x.d30)].map(csvq).join(';'))].join('\n'),'labfiv-relatorio.csv','text/csv')},
  copy:async()=>{const t=$('#expTxt');try{await navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){t.select();toast('Texto selecionado — use Copiar do sistema')}},
- importMerge:()=>$('#fileMerge').click(),
+ importMerge:()=>openDlg('Importar cadastros',`<p style="margin-top:0">Escolha o arquivo <b>.json</b> de cadastros (ex.: <i>Cadastros Singamia (LabFIV).json</i>).</p><div class="tbar" style="padding:0 0 12px">${btn('Escolher arquivo','pickMerge','','em',IC.up)}</div><p class="muted" style="margin:0 0 6px">Ou abra o arquivo no Bloco de Notas, copie tudo (Ctrl+A, Ctrl+C) e cole aqui:</p><textarea id="pasteJson" rows="5" style="width:100%;font-family:monospace;font-size:12px" placeholder='{"tipo":"labfiv-cadastros", ...}'></textarea><p class="muted" style="margin:6px 0 0;font-size:12px">Versão do app: ${APP_VER}</p>`,btn('Importar texto colado','pasteMerge')+'<button class="btn tr" data-a="close">Cancelar</button>'),
+ pickMerge:()=>$('#fileMerge').click(),
+ pasteMerge:()=>{const v=$('#pasteJson').value;const d=parseJsonText(v,'',v.length);if(d)askMerge(d)},
  doMerge:mode=>{const d=PEND_IMPORT;PEND_IMPORT=null;closeDlg();if(!d)return;if(mode==='wipe'){DB=empty();snapNow()}const r=mergeImport(d);if(DB.meta)DB.meta.exemplo=false;save();render();toast(r.txt)},
  import:()=>{if(CL.cfg&&linked()){confirmDlg('Importar um backup substitui os dados na AWS para todos os usuários do laboratório. Continuar?',()=>$('#fileIn').click(),'Escolher arquivo','neg');return}$('#fileIn').click()},
  sample:()=>{$('#pop').hidden=true;if(CL.cfg){toast('Com a AWS conectada, os dados de exemplo ficam desativados');return}confirmDlg('Substituir os dados atuais por dados de exemplo?',()=>{sample();go('home')},'Carregar')},
@@ -1068,12 +1071,19 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&t.type==='search'){const [p,k]=t.dataset.f.split('.');S.f[p][k]=t.value;render();return}
  if(t.dataset.mfilter){const q=t.value.toLowerCase();document.querySelectorAll('#'+t.dataset.mfilter+' label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none');return}
  if(t.dataset.edit){liveRow(t)}});
-function readJson(e,cb){const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>50e6){toast('Arquivo muito grande');return}
- const rd=new FileReader();rd.onerror=()=>toast('Não consegui ler o arquivo');rd.onload=()=>{let txt=String(rd.result||'').replace(/^\uFEFF/,'').trim(),d;
-  if(!txt.startsWith('{')){toast(/^%PDF/.test(txt)?'Esse arquivo é um PDF. Escolha o arquivo .json':'Esse arquivo não é um JSON do Lab FIV');return}
-  try{d=JSON.parse(txt)}catch(x){toast('O arquivo JSON está incompleto ou corrompido. Baixe de novo e tente outra vez');return}cb(d,f.name)};rd.readAsText(f,'utf-8')}
+function badFile(name,size,txt,why){openDlg('Não foi possível importar',`<p style="margin-top:0">${why}</p><div class="form"><div><span>Arquivo</span><b>${esc(name||'texto colado')}</b></div><div><span>Tamanho</span><b>${size!=null?(size/1024).toFixed(1)+' KB':'—'}</b></div><div><span>Começo do conteúdo</span><b style="font-family:monospace;word-break:break-all">${esc(String(txt||'').slice(0,60).replace(/[^\x20-\x7E\u00A0-\u024F]/g,'·'))||'(vazio)'}</b></div><div><span>Versão do app</span><b>${APP_VER}</b></div></div>`,'<button class="btn em" data-a="close">Fechar</button>')}
+function parseJsonText(raw,name,size){const txt=String(raw||'').replace(/^﻿/,'').trim();
+ if(!txt){badFile(name,size,txt,'O arquivo está vazio.');return}
+ if(txt.startsWith('PK')){badFile(name,size,txt,'Esse é um arquivo <b>.zip</b> (o pacote do app para o GitHub). Escolha o arquivo <b>Cadastros Singamia (LabFIV).json</b>.');return}
+ if(/^%PDF/.test(txt)){badFile(name,size,txt,'Esse arquivo é um <b>PDF</b>. Escolha o arquivo <b>.json</b> de cadastros.');return}
+ if(/^AWSTemplateFormatVersion/m.test(txt.slice(0,200))){badFile(name,size,txt,'Esse é o modelo da AWS (<b>labfiv-aws.yaml</b>). Escolha o arquivo <b>.json</b> de cadastros.');return}
+ if(/^<(!doctype|html)/i.test(txt)){badFile(name,size,txt,'Esse arquivo é uma <b>página da web</b>, não os dados. Baixe o arquivo .json de novo.');return}
+ if(!txt.startsWith('{')&&!txt.startsWith('[')){badFile(name,size,txt,'Esse arquivo não é um JSON do Lab FIV.');return}
+ try{return JSON.parse(txt)}catch(x){badFile(name,size,txt,'O JSON está incompleto ou corrompido ('+esc(x.message)+'). Baixe o arquivo de novo e tente outra vez.')}}
+function readJson(e,cb){const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>50e6){badFile(f.name,f.size,'','Arquivo muito grande.');return}
+ const rd=new FileReader();rd.onerror=()=>badFile(f.name,f.size,'','O navegador não conseguiu ler o arquivo.');rd.onload=()=>{const d=parseJsonText(rd.result,f.name,f.size);if(d)cb(d,f.name)};rd.readAsText(f,'utf-8')}
 const isCad=d=>d&&COLS.some(c=>Array.isArray(d[c]));
-function askMerge(d){if(!isCad(d)){toast('Não encontrei cadastros neste arquivo');return} const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
+function askMerge(d){if(Array.isArray(d))d={clientes:d};if(!isCad(d)){badFile('',null,JSON.stringify(d),'O arquivo é um JSON, mas não tem clientes, touros, locais ou centrais.');return} const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
  openDlg('Importar cadastros',`<p style="margin-top:0">O arquivo tem <b>${esc(cont)}</b>${d.origem?'<br><span class="muted">'+esc(d.origem)+'</span>':''}.</p><p>Cadastros que já existem (mesmo código ou nome) são atualizados; os demais são incluídos. Nada é apagado.${CL.cfg&&linked()?' Depois de importar, tudo é enviado para a AWS.':''}</p>${DB.meta?.exemplo?'<div class="strip cri"><span>O app está com dados de exemplo. Recomendo apagar os exemplos antes, para não misturar com os dados reais.</span></div>':''}`,
   (DB.meta?.exemplo?btn('Apagar exemplos e importar','doMerge','wipe','em')+btn('Importar junto','doMerge','keep'):btn('Importar','doMerge','keep','em'))+'<button class="btn tr" data-a="close">Cancelar</button>')}
 $('#fileMerge').addEventListener('change',e=>readJson(e,askMerge));
