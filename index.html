@@ -41,6 +41,14 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .logo .sep{width:1px;height:20px;background:var(--ln)}
 .sp{flex:1}
 .badge{position:absolute;top:4px;right:2px;background:var(--neg);color:#fff;border-radius:8px;font-size:11px;font-weight:700;line-height:16px;min-width:16px;padding:0 4px}
+.cbtn{width:auto;min-width:40px;padding:0 8px;gap:6px;display:flex;align-items:center}
+.cdot{position:absolute;left:21px;top:22px;width:10px;height:10px;border-radius:50%;border:2px solid var(--sf);background:var(--ink2)}
+.cdot[hidden]{display:none}.cdot.pos{background:var(--pos)}.cdot.inf{background:var(--inf)}.cdot.neg{background:var(--neg)}.cdot.non{background:var(--ink2)}
+.cdot.spin{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{opacity:.3}}
+.ctxt{font-size:13px;color:var(--ink2);white-space:nowrap}.ctxt:empty{display:none}
+@media(max-width:760px){.ctxt{display:none}}
+.steps{margin:0;padding:4px 16px 16px 40px}.steps li{margin:0 0 10px}.steps code{background:var(--sf2);padding:1px 6px;border-radius:4px}
+.lform{display:grid;gap:12px;padding:4px 16px 16px;max-width:420px}.lform label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
 .av{width:32px;height:32px;border-radius:50%;background:var(--br);color:var(--onbr);font-weight:700;font-size:13px;display:grid;place-items:center}
 @media(max-width:560px){.logo span,.logo .sep{display:none}}
 main{padding-top:calc(52px + env(safe-area-inset-top));min-height:100vh}
@@ -146,7 +154,7 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
 .tile .kv{font-size:34px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
 .tile .kv small{font-size:14px;font-weight:400;color:var(--ink2);margin-left:3px}
 .tile .kv.pos{color:var(--pos)}.tile .kv.cri{color:var(--cri)}.tile .kv.neg{color:var(--neg)}.tile .kv.inf{color:var(--inf)}
-.tile .ti svg{width:30px;height:30px;stroke:var(--brt);stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tile .ti svg{width:auto;height:34px;stroke:var(--brt);stroke-width:1.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .tile .tf{font-size:12px;color:var(--ink2);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .mini{display:flex;flex-direction:column;gap:6px;margin-top:auto}
 .mini .mr{display:grid;grid-template-columns:minmax(0,90px) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px;color:var(--ink2)}
@@ -233,6 +241,7 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
     <b id="labName">Lab FIV</b><i class="sep"></i><span id="appTitle">Página inicial</span>
   </button>
   <div class="sp"></div>
+  <button class="sbtn cbtn" id="cloudBtn" data-a="go" data-id="nuvem" aria-label="Conexão com a AWS"><svg class="i" viewBox="0 0 16 16"><path d="M4.6 12.5h7a2.9 2.9 0 0 0 .5-5.7A4.1 4.1 0 0 0 4.2 6a3.3 3.3 0 0 0 .4 6.5z"/></svg><span class="cdot" id="cdot" hidden></span><span class="ctxt" id="ctxt"></span></button>
   <button class="sbtn" data-a="go" data-id="diag" aria-label="Diagnósticos pendentes"><svg class="i" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 14h3"/></svg><span class="badge" id="bell" hidden></span></button>
   <button class="sbtn" data-a="menu" aria-label="Menu do usuário"><span class="av">LF</span></button>
 </header>
@@ -286,11 +295,12 @@ fat:'<rect x="4" y="7" width="24" height="18" rx="2"/><path d="M4 12h24M9 19h6"/
 dash:'<path d="M5 27V15M12 27V5M19 27v-9M26 27V10"/>',
 rel:'<path d="M7 4h12l6 6v18H7z M11 16h10M11 21h10M11 11h4"/>',
 cli:'<circle cx="16" cy="11" r="5"/><path d="M6 27c1-6 5-9 10-9s9 3 10 9"/>',
-doa:'<path d="M8 12c0-5 4-8 8-8s8 3 8 8v4c0 6-4 11-8 11s-8-5-8-11z M12 15h.01M20 15h.01"/>',
-rec:'<path d="M6 20c0-6 4-10 10-10s10 4 10 10v6H6z M11 10 9 5M21 10l2-5"/>',
-tou:'<path d="M6 8c2 3 5 4 10 4s8-1 10-4M10 12v6c0 5 3 9 6 9s6-4 6-9v-6"/>',
+doa:'<path d="M9.5 11.2C7 9.8 4.3 9.9 2.8 11.1c1.3 2.1 3.9 3 6.7 2.4"/><path d="M22.5 11.2c2.5-1.4 5.2-1.3 6.7-.1-1.3 2.1-3.9 3-6.7 2.4"/><path d="M9.5 18.8V10.5C9.5 7.2 12.4 5 16 5s6.5 2.2 6.5 5.5v8.3"/><ellipse cx="16" cy="23" rx="6.6" ry="4.6"/><circle cx="13.3" cy="23.3" r=".9"/><circle cx="18.7" cy="23.3" r=".9"/><circle cx="12.6" cy="13.6" r=".55"/><circle cx="19.4" cy="13.6" r=".55"/><text x="33.5" y="21.5" style="fill:var(--brt);stroke:none;font:700 12.5px Arial,Helvetica,sans-serif">P.O</text>',
+rec:'<path d="M9.5 11.2C7 9.8 4.3 9.9 2.8 11.1c1.3 2.1 3.9 3 6.7 2.4"/><path d="M22.5 11.2c2.5-1.4 5.2-1.3 6.7-.1-1.3 2.1-3.9 3-6.7 2.4"/><path d="M9.5 18.8V10.5C9.5 7.2 12.4 5 16 5s6.5 2.2 6.5 5.5v8.3"/><ellipse cx="16" cy="23" rx="6.6" ry="4.6"/><circle cx="13.3" cy="23.3" r=".9"/><circle cx="18.7" cy="23.3" r=".9"/><circle cx="12.6" cy="13.6" r=".55"/><circle cx="19.4" cy="13.6" r=".55"/>',
+tou:'<path d="M9.6 8.4C6.4 8 4 5.9 3.3 2.6c2.1 1.9 4.4 2.8 7.4 3"/><path d="M22.4 8.4c3.2-.4 5.6-2.5 6.3-5.8-2.1 1.9-4.4 2.8-7.4 3"/><path d="M9.2 11.9C6.9 10.9 4.6 11.1 3.4 12.2c1.2 1.8 3.4 2.5 5.8 2"/><path d="M22.8 11.9c2.3-1 4.6-.8 5.8.3-1.2 1.8-3.4 2.5-5.8 2"/><path d="M9.2 18.6V10.4C9.2 7.5 12.2 5.6 16 5.6s6.8 1.9 6.8 4.8v8.2"/><path d="M13.2 7c.9 1 1.9 1.4 2.8 1.4s1.9-.4 2.8-1.4"/><ellipse cx="16" cy="22.4" rx="7.2" ry="4.6"/><circle cx="13" cy="22.4" r=".9"/><circle cx="19" cy="22.4" r=".9"/><circle cx="16" cy="27.6" r="2.2"/><circle cx="12.5" cy="13.4" r=".55"/><circle cx="19.5" cy="13.4" r=".55"/>',
 eq:'<circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3"/><path d="M3 26c1-5 4-7 8-7s7 2 8 7M18 20c1-1 2.5-1.5 4-1.5 3 0 5 2 6 6"/>',
 loc:'<path d="M16 29s9-8 9-15a9 9 0 0 0-18 0c0 7 9 15 9 15z"/><circle cx="16" cy="14" r="3"/>',
+cloud:'<path d="M9 25h15a6 6 0 0 0 1-11.9A8.5 8.5 0 0 0 8.6 12 6.6 6.6 0 0 0 9 25z"/>',
 bkp:'<ellipse cx="16" cy="8" rx="10" ry="4"/><path d="M6 8v16c0 2.2 4.5 4 10 4s10-1.8 10-4V8M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4"/>'};
 
 // ---------------- dados ----------------
@@ -301,7 +311,60 @@ function cfg0(){return {lab:'Lab FIV',d30:23,d60:53,precos:{opu:900,embriao:110,
 function empty(){return {clientes:[],equipe:[],locais:[],touros:[],doadoras:[],receptoras:[],semen:[],semMov:[],servicos:[],acas:[],estoque:[],tes:[],protocolos:[],config:cfg0(),meta:{}}}
 let DB=empty();
 function load(){try{const r=localStorage.getItem(KEY);if(r){DB=Object.assign(empty(),JSON.parse(r));DB.config=Object.assign(cfg0(),DB.config);return true}}catch(e){}return false}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Não foi possível salvar neste navegador')}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Não foi possível salvar neste navegador')}}
+function save(){saveLocal();if(CL.cfg){track();if(pend()&&['ok','err',''].includes(CL.st))CL.st='pend';cloudUI();schedSync()}}
+// ---------------- nuvem (AWS) ----------------
+const COLS=['clientes','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos'];
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const CL={cfg:LS.get('labfiv.cloud',null),auth:LS.get('labfiv.auth',null),out:LS.get('labfiv.outbox',{}),cur:LS.get('labfiv.cursor',0),last:LS.get('labfiv.last',0),st:'',err:'',busy:false,timer:0,ui:{mode:'login',email:'',session:'',msg:''}};
+let SNAP=new Map();
+const skey=k=>{const i=k.indexOf('#');return [k.slice(0,i),k.slice(i+1)]};
+function recs(){const m=new Map();COLS.forEach(c=>(DB[c]||[]).forEach(x=>{if(x&&x.id)m.set(c+'#'+x.id,JSON.stringify(x))}));m.set('config#main',JSON.stringify(DB.config));return m}
+function snapNow(){SNAP=recs()}
+function track(){if(!CL.cfg)return;const now=recs(),u=Date.now();now.forEach((v,k)=>{if(SNAP.get(k)!==v){const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u}}});SNAP.forEach((v,k)=>{if(!now.has(k)){const [c,id]=skey(k);CL.out[k]={c,id,del:true,u}}});SNAP=now;LS.set('labfiv.outbox',CL.out)}
+const pend=()=>Object.keys(CL.out).length;
+const linked=()=>!!(CL.cfg&&LS.get('labfiv.linked',false));
+const COGMSG={NotAuthorizedException:'E-mail ou senha incorretos.',UserNotFoundException:'E-mail ou senha incorretos.',InvalidPasswordException:'A senha precisa ter pelo menos 8 caracteres, com pelo menos um número.',InvalidParameterException:'Confira os dados informados.',CodeMismatchException:'Código incorreto.',ExpiredCodeException:'Código expirado. Peça outro.',LimitExceededException:'Muitas tentativas. Aguarde alguns minutos.',TooManyRequestsException:'Muitas tentativas. Aguarde alguns minutos.',PasswordResetRequiredException:'É preciso redefinir a senha. Use “Esqueci a senha”.',ResourceNotFoundException:'Código de conexão não confere com a AWS.'};
+async function cog(target,body){let r;try{r=await fetch(CL.cfg.idp||`https://cognito-idp.${CL.cfg.region}.amazonaws.com/`,{method:'POST',headers:{'Content-Type':'application/x-amz-json-1.1','X-Amz-Target':'AWSCognitoIdentityProviderService.'+target},body:JSON.stringify(body)})}catch(e){throw Object.assign(new Error('Sem conexão com a AWS.'),{net:1})}
+ const j=await r.json().catch(()=>({}));if(!r.ok){const code=String(j.__type||'').split('#').pop();throw Object.assign(new Error(COGMSG[code]||j.message||'Erro '+r.status),{code})}return j}
+function setTok(a,email){CL.auth={id:a.IdToken,refresh:a.RefreshToken||CL.auth?.refresh,exp:Date.now()+((a.ExpiresIn||3600)-120)*1000,email:email||CL.auth?.email||''};LS.set('labfiv.auth',CL.auth)}
+async function token(force){if(!CL.auth)throw Object.assign(new Error('Entre com seu usuário para sincronizar.'),{login:1});if(!force&&Date.now()<CL.auth.exp)return CL.auth.id;
+ try{const j=await cog('InitiateAuth',{AuthFlow:'REFRESH_TOKEN_AUTH',ClientId:CL.cfg.client,AuthParameters:{REFRESH_TOKEN:CL.auth.refresh}});setTok(j.AuthenticationResult);return CL.auth.id}
+ catch(e){if(e.code==='NotAuthorizedException'){CL.auth=null;LS.set('labfiv.auth',null);e.login=1;e.message='Sua sessão expirou. Entre novamente.'}throw e}}
+async function api(method,path,body,retry=true){const tk=await token();let r;
+ try{r=await fetch(CL.cfg.api+path,{method,headers:{Authorization:'Bearer '+tk,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined})}catch(e){throw Object.assign(new Error('Sem conexão com a AWS.'),{net:1})}
+ if(r.status===401&&retry){CL.auth.exp=0;return api(method,path,body,false)}
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.erro||j.message||'Erro '+r.status);return j}
+function applyRemote(items){let n=0;
+ for(const it of items){const k=it.c+'#'+it.id;if(CL.out[k])continue;
+  if(it.c==='config'){if(it.d&&JSON.stringify(it.d)!==JSON.stringify(DB.config)){DB.config=Object.assign(cfg0(),it.d);n++}continue}
+  if(!COLS.includes(it.c))continue;const arr=DB[it.c],i=arr.findIndex(x=>x.id===it.id);
+  if(it.del){if(i>=0){arr.splice(i,1);n++}}else{const s=JSON.stringify(it.d);if(i>=0){if(JSON.stringify(arr[i])!==s){arr[i]=it.d;n++}}else{arr.push(it.d);n++}}}
+ if(n){if(DB.meta)DB.meta.exemplo=false;saveLocal();snapNow()}return n}
+async function sync(){if(!CL.cfg||!CL.auth||CL.busy)return;if(!navigator.onLine){CL.st='off';cloudUI();return}
+ CL.busy=true;CL.st='sync';cloudUI();let changed=0;
+ try{let keys=Object.keys(CL.out);
+  while(keys.length){const b=keys.splice(0,200),snap=b.map(k=>CL.out[k]);await api('POST','/sync',{changes:snap});b.forEach((k,i)=>{if(CL.out[k]===snap[i])delete CL.out[k]});LS.set('labfiv.outbox',CL.out)}
+  if($('#dlg').hidden&&!S.dirty){let since=Math.max(0,CL.cur-15e6),mx=CL.cur,next=null;const all=[];
+   do{const j=await api('GET','/sync?since='+since+(next?'&next='+encodeURIComponent(next):''));all.push(...j.items);j.items.forEach(i=>{if(i.ts>mx)mx=i.ts});next=j.next}while(next);
+   changed=applyRemote(all);CL.cur=mx;LS.set('labfiv.cursor',mx)}
+  CL.last=Date.now();LS.set('labfiv.last',CL.last);CL.err='';CL.st=pend()?'pend':'ok'}
+ catch(e){CL.st=e.net?'off':e.login?'login':'err';CL.err=e.message}
+ finally{CL.busy=false;cloudUI();if(changed||S.page==='nuvem')render()}}
+function schedSync(){if(!CL.cfg)return;clearTimeout(CL.timer);CL.timer=setTimeout(sync,1500)}
+const CST={ok:['Sincronizado','pos'],pend:['Alterações a enviar','inf'],sync:['Sincronizando…','inf'],off:['Sem internet · salvando no aparelho','non'],err:['Erro na sincronização','neg'],login:['Entre novamente para sincronizar','neg'],'':['Conectando…','inf']};
+function cloudUI(){const b=$('#cdot');if(!b)return;if(!CL.cfg){b.className='cdot';b.hidden=true;$('#cloudBtn').title='Conectar à AWS';return}
+ if(!CL.auth&&CL.st!=='login')CL.st='login';const [t,c]=CST[CL.st]||CST[''];b.hidden=false;b.className='cdot '+c+(CL.st==='sync'?' spin':'');const n=pend();$('#cloudBtn').title=t+(n?' ('+n+')':'');$('#ctxt').textContent=n&&CL.st!=='sync'?n+' a enviar':t}
+function connect(code){let c;try{c=JSON.parse(String(code).trim())}catch(e){return 'Código inválido. Copie o texto inteiro da aba Saídas, do { até o }.'}
+ if(!c.api||!c.pool||!c.client||!c.region)return 'Código incompleto: faltam api, pool, client ou region.';
+ CL.cfg={api:String(c.api).replace(/\/$/,''),pool:c.pool,client:c.client,region:c.region,...(c.idp?{idp:c.idp}:{})};LS.set('labfiv.cloud',CL.cfg);CL.ui={mode:'login',email:'',session:'',msg:''};return null}
+async function firstLink(){if(LS.get('labfiv.linked',false))return;
+ if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
+ else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
+ LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
+const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
+const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+
 
 // ---------------- consultas ----------------
 const get=(c,id)=>id?DB[c].find(x=>x.id===id):undefined;
@@ -378,8 +441,8 @@ const tabsH=(items,cur,a)=>`<div class="itb" role="tablist">${items.map(([k,l,c]
 const segH=(items,cur,a)=>`<div class="seg">${items.map(([k,l])=>`<button class="${cur===k?'on':''}" data-a="${a}" data-id="${k}">${l}</button>`).join('')}</div>`;
 
 // ---------------- roteamento ----------------
-const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',bkp:'Backup e configurações'};
-function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';const i=h.indexOf('-');S.page=i<0?h:h.slice(0,i);S.pid=i<0?'':h.slice(i+1);if(!TITLES[S.page]){S.page='home'}S.dirty=false;$('#foot').hidden=true;render();window.scrollTo(0,0)}
+const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',bkp:'Backup e configurações',nuvem:'Conexão com a AWS'};
+function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';const i=h.indexOf('-');S.page=i<0?h:h.slice(0,i);S.pid=i<0?'':h.slice(i+1);if(!TITLES[S.page]){S.page='home'}if(CL.cfg&&!linked())S.page='nuvem';S.dirty=false;$('#foot').hidden=true;render();window.scrollTo(0,0)}
 function go(h){if(location.hash.slice(1)===h)route();else location.hash=h}
 function render(){
  const ae=document.activeElement,aid=ae&&ae.id,cs=ae&&ae.selectionStart;
@@ -388,12 +451,12 @@ function render(){
  $('#backBtn').hidden=S.page==='home';
  const pdn=pendDiag();$('#bell').hidden=!pdn;$('#bell').textContent=pdn;
  const v=VIEWS[S.page]||VIEWS.home;
- $('#page').innerHTML=(DB.meta?.exemplo&&S.page==='home'?'':'')+v();
+ $('#page').innerHTML=(CL.cfg&&!CL.auth&&linked()&&S.page!=='nuvem'?`<div style="padding:12px var(--px) 0"><div class="strip cri"><span>Sua sessão na AWS expirou. Os dados continuam salvos neste aparelho e serão enviados quando você entrar de novo.</span><span class="sp"></span><button class="btn" data-a="go" data-id="nuvem">Entrar</button></div></div>`:'')+v();cloudUI();
  if(aid){const el=document.getElementById(aid);if(el&&el!==document.body){el.focus();try{if(cs!=null)el.setSelectionRange(cs,cs)}catch(e){}}}
 }
 
 // ---------------- launchpad ----------------
-function tile({t,s,v,u,c,f,h,ic,wide,mini}){return `<button class="tile${wide?' wide':''}" data-a="go" data-id="${h}"><h3>${t}</h3>${s?`<p>${s}</p>`:''}${mini?`<div class="mini">${mini}</div>`:`<div class="tc">${ic?`<span class="ti"><svg viewBox="0 0 32 32">${TI[ic]}</svg></span>`:'<span></span>'}${v!=null?`<span class="kv ${c||''}">${v}${u?`<small>${u}</small>`:''}</span>`:''}</div>`}${f?`<div class="tf">${f}</div>`:''}</button>`}
+function tile({t,s,v,u,c,f,h,ic,wide,mini}){return `<button class="tile${wide?' wide':''}" data-a="go" data-id="${h}"><h3>${t}</h3>${s?`<p>${s}</p>`:''}${mini?`<div class="mini">${mini}</div>`:`<div class="tc">${ic?`<span class="ti"><svg viewBox="${ic==='doa'?'0 0 54 32':'0 0 32 32'}">${TI[ic]}</svg></span>`:'<span></span>'}${v!=null?`<span class="kv ${c||''}">${v}${u?`<small>${u}</small>`:''}</span>`:''}</div>`}${f?`<div class="tf">${f}</div>`:''}</button>`}
 const VIEWS={};
 VIEWS.home=()=>{
  const Sv=DB.servicos.filter(s=>inAno(s.data,YR));const A=DB.acas.filter(a=>Sv.some(s=>s.id===a.servicoId));
@@ -427,6 +490,7 @@ VIEWS.home=()=>{
  <h2>Gestão e análise</h2><div class="tiles">
   ${tile({t:'Dashboard',s:'Aspiração, embrião e TE',ic:'dash',h:'dash'})}
   ${tile({t:'Relatórios',s:'Por touro, doadora, mês, equipe',ic:'rel',h:'rel'})}
+  ${tile({t:'Conexão AWS',s:CL.cfg?(CL.auth?(CST[CL.st]||CST[''])[0]:'Entre para sincronizar'):'Dados na nuvem e em vários aparelhos',v:CL.cfg&&pend()?pend():null,c:'inf',f:CL.cfg?(pend()?'alterações a enviar':(CL.last?'última: '+new Date(CL.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'não conectado',ic:'cloud',h:'nuvem'})}
   ${tile({t:'Faturamento',s:'Serviços a faturar',v:vaF>=1000?nf1(vaF/1000):nf(vaF),u:vaF>=1000?'k':'',c:'inf',f:'R$ · '+pl(aF.length,'serviço','serviços'),ic:'fat',h:'fat'})}
  </div>
  <h2>Cadastros</h2><div class="tiles">
@@ -634,6 +698,32 @@ VIEWS.bkp=()=>head({title:'Backup e configurações'})+`<div class="pc">
  ${card('Dados deste aparelho',null,'',`<div class="form"><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar backup','import','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}${btn('Carregar dados de exemplo','sample','','tr')}${btn('Apagar tudo','wipe','','neg')}</div>`)}
  <div class="strip"><span>Os dados ficam salvos neste navegador. Exporte o backup com frequência. A sincronização entre usuários fica para a próxima etapa.</span></div></div>`;
 
+
+// ---------------- conexão AWS ----------------
+async function loggedIn(){await firstLink();CL.ui={mode:'login',email:'',session:'',msg:''};CL.st='';await sync();go('home');toast(CL.st==='ok'?'Conectado e sincronizado com a AWS':'Conectado. '+((CST[CL.st]||CST[''])[0]))}
+VIEWS.nuvem=()=>{
+ const frame=inFrame?`<div class="strip cri"><span>Nesta pré-visualização dentro do Claude a conexão com a AWS é bloqueada por segurança. Use o app publicado no GitHub Pages para conectar e sincronizar.</span></div>`:'';
+ const guide=card('Como criar a estrutura na AWS (uma vez só)',null,'',`<ol class="steps">
+  <li>Crie a conta em <b>aws.amazon.com</b> (pede cartão; escolha o plano gratuito) e ative a verificação em duas etapas (MFA) no usuário raiz.</li>
+  <li>No console, troque a região no canto superior direito para <b>América do Sul (São Paulo) · sa-east-1</b>.</li>
+  <li>Abra <b>CloudFormation → Criar pilha → Com novos recursos</b>, escolha <b>Fazer upload de um arquivo de modelo</b> e envie o arquivo <code>labfiv-aws.yaml</code>.</li>
+  <li>Nome da pilha: <code>labfiv</code>. Em “E-mail do administrador”, coloque o seu e-mail. Avance até o fim, marque <b>“Eu reconheço que o AWS CloudFormation pode criar recursos do IAM”</b> e clique em <b>Enviar</b>.</li>
+  <li>Espere o status <b>CREATE_COMPLETE</b> (3 a 5 minutos). Você recebe um e-mail com a senha temporária.</li>
+  <li>Na aba <b>Saídas</b>, copie o valor de <b>CodigoConexao</b> e cole acima.</li></ol>`);
+ if(!CL.cfg)return head({title:'Conexão com a AWS',sub:'Guarde os dados do laboratório na nuvem e use em vários aparelhos, inclusive sem internet.'})+`<div class="pc">${frame}${card('Conectar este aparelho',null,'',`<div class="lform" style="max-width:640px"><label>Código de conexão (aba Saídas do CloudFormation)<textarea class="inp" id="cCode" rows="4" placeholder='{"api":"https://...","region":"sa-east-1","pool":"...","client":"..."}'>${esc(LAB_AWS)}</textarea></label><div class="err" id="cErr"></div><div>${btn('Conectar','cConnect','','em')}</div></div>`)}${guide}</div>`;
+ if(!CL.auth){const m=CL.ui.mode;let f='';
+  if(m==='newpw')f=`<label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><label>Repita a nova senha<input class="inp" id="cPw2" type="password" autocomplete="new-password"></label><p class="muted" style="margin:0">Mínimo de 8 caracteres, com pelo menos um número.</p><div class="err" id="cErr"></div><div>${btn('Salvar senha e entrar','cNewPw','','em')}</div>`;
+  else if(m==='reset')f=`<label>Código recebido por e-mail<input class="inp" id="cCodeR" inputmode="numeric" autocomplete="one-time-code"></label><label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px">${btn('Alterar senha','cReset','','em')}${btn('Voltar','cBackLogin','','tr')}</div>`;
+  else f=`<label>E-mail<input class="inp" id="cEmail" type="email" autocomplete="username" value="${esc(CL.ui.email)}"></label><label>Senha<input class="inp" id="cPw" type="password" autocomplete="current-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Entrar','cLogin','','em')}${btn('Esqueci a senha','cForgot','','tr')}</div>`;
+  return head({title:'Entrar no Lab FIV',sub:linked()?'Entre para voltar a sincronizar. O que estiver salvo neste aparelho é enviado assim que você entrar.':'Use o e-mail cadastrado pelo administrador. No primeiro acesso, a senha é a temporária recebida por e-mail.'})+`<div class="pc">${frame}${CL.ui.msg?`<div class="strip"><span>${esc(CL.ui.msg)}</span></div>`:''}${card(m==='newpw'?'Criar senha':m==='reset'?'Redefinir senha':'Login',null,'',`<div class="lform">${f}</div>`)}${card('Conexão',null,btn('Desconectar da AWS','cDisconnect','','tr'),`<div class="form"><div><span>Região</span><b>${esc(CL.cfg.region)}</b></div><div><span>API</span><b style="overflow-wrap:anywhere">${esc(CL.cfg.api)}</b></div></div>`)}</div>`}
+ const [t,c]=CST[CL.st]||CST[''];
+ return head({title:'Conexão com a AWS',sub:'Tudo o que você lança é salvo no aparelho e enviado automaticamente para a AWS.',status:[t,c],acts:btn('Sincronizar agora','cSync','','em'),facets:[['Usuário',esc(CL.auth.email||'—')],['A enviar',pend()],['Última sincronização',CL.last?new Date(CL.last).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—']]})+
+ `<div class="pc">${frame}${CL.err&&CL.st!=='ok'?`<div class="strip cri"><span>${esc(CL.err)}</span></div>`:''}
+ ${card('Como funciona',null,'',`<ol class="steps"><li>Cada lançamento fica salvo neste aparelho na hora, com ou sem internet.</li><li>Com internet, o app envia as alterações para a AWS em segundos e baixa o que os outros usuários lançaram.</li><li>Sem sinal (na fazenda), as alterações ficam na fila e são enviadas sozinhas quando a conexão volta.</li><li>Se duas pessoas alterarem o mesmo registro, vale a última alteração enviada.</li></ol>`)}
+ ${card('Usuários da equipe',null,'',`<ol class="steps"><li>No console da AWS, abra <b>Cognito → Grupos de usuários → labfiv-usuarios → Usuários → Criar usuário</b>.</li><li>Marque <b>Enviar um convite por e-mail</b>, informe o e-mail da pessoa e escolha <b>Gerar uma senha</b>.</li><li>A pessoa abre o app, cola o mesmo código de conexão e entra com a senha temporária.</li></ol>`)}
+ ${card('Este aparelho',null,'',`<div class="tbar" style="padding-top:0">${btn('Sair','cLogout')}${btn('Sair e apagar dados do aparelho','cLogoutWipe','','neg')}${btn('Desconectar da AWS','cDisconnect','','tr')}</div>`)}</div>`;
+};
+
 // ---------------- diálogos ----------------
 let FORM=null,CONF=null;
 function openDlg(title,body,foot,wide){$('#dbox').className='dbox'+(wide?' wide':'');$('#dbox').innerHTML=`<div class="dh">${esc(title)}</div><div class="dc">${body}</div><div class="df">${foot}</div>`;$('#dlg').hidden=false}
@@ -813,9 +903,24 @@ const ACT={
  csvTE:()=>showText('Transferências (CSV)',csvTE(),'labfiv-tes-'+today()+'.csv','text/csv'),
  csvRel:()=>{const {h,r}=relData();showText('Relatório (CSV)',[[h,'aspiracoes','oocitos','viaveis','embrioes','blasto','tes','prenhez_p30'].join(';'),...r.map(x=>[x.l,x.n,x.oo,x.vi,x.emb,pct(x.emb,x.vi),x.te,pct(x.p30,x.d30)].map(csvq).join(';'))].join('\n'),'labfiv-relatorio.csv','text/csv')},
  copy:async()=>{const t=$('#expTxt');try{await navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){t.select();toast('Texto selecionado — use Copiar do sistema')}},
- import:()=>$('#fileIn').click(),
- sample:()=>{$('#pop').hidden=true;confirmDlg('Substituir os dados atuais por dados de exemplo?',()=>{sample();go('home')},'Carregar')},
- wipe:()=>confirmDlg('Apagar todos os dados deste aparelho? Exporte um backup antes, se precisar.',()=>{DB=empty();save();go('home');toast('Dados apagados')},'Apagar tudo','neg'),
+ import:()=>{if(CL.cfg&&linked()){confirmDlg('Importar um backup substitui os dados na AWS para todos os usuários do laboratório. Continuar?',()=>$('#fileIn').click(),'Escolher arquivo','neg');return}$('#fileIn').click()},
+ sample:()=>{$('#pop').hidden=true;if(CL.cfg){toast('Com a AWS conectada, os dados de exemplo ficam desativados');return}confirmDlg('Substituir os dados atuais por dados de exemplo?',()=>{sample();go('home')},'Carregar')},
+ wipe:()=>{if(CL.cfg&&linked()){if(pend()){toast('Ainda há '+pend()+' alterações a enviar. Sincronize antes.');return}confirmDlg('Apagar os dados deste aparelho e baixar tudo de novo da AWS? Nada é apagado na AWS.',()=>{DB=empty();saveLocal();CL.out={};LS.set('labfiv.outbox',{});CL.cur=0;LS.set('labfiv.cursor',0);snapNow();sync();go('home')},'Apagar e baixar de novo','neg');return}
+  confirmDlg('Apagar todos os dados deste aparelho? Exporte um backup antes, se precisar.',()=>{DB=empty();save();go('home');toast('Dados apagados')},'Apagar tudo','neg')},
+ cConnect:()=>{const e=connect($('#cCode').value);if(e){$('#cErr').textContent=e;return}render();toast('Código aceito. Agora entre com seu usuário.')},
+ cLogin:async()=>{const em=$('#cEmail').value.trim(),pw=$('#cPw').value;if(!em||!pw){$('#cErr').textContent='Informe e-mail e senha.';return}$('#cErr').textContent='Entrando…';
+  try{const j=await cog('InitiateAuth',{AuthFlow:'USER_PASSWORD_AUTH',ClientId:CL.cfg.client,AuthParameters:{USERNAME:em,PASSWORD:pw}});
+   if(j.ChallengeName==='NEW_PASSWORD_REQUIRED'){CL.ui={mode:'newpw',email:em,session:j.Session,msg:'Primeiro acesso: crie a sua senha definitiva.'};render();return}
+   if(!j.AuthenticationResult)throw new Error('Etapa de login não suportada: '+(j.ChallengeName||'?'));setTok(j.AuthenticationResult,em);await loggedIn()}catch(x){$('#cErr').textContent=x.message}},
+ cNewPw:async()=>{const a=$('#cPw1').value,b=$('#cPw2').value;if(a!==b){$('#cErr').textContent='As senhas não conferem.';return}$('#cErr').textContent='Salvando…';
+  try{const j=await cog('RespondToAuthChallenge',{ChallengeName:'NEW_PASSWORD_REQUIRED',ClientId:CL.cfg.client,Session:CL.ui.session,ChallengeResponses:{USERNAME:CL.ui.email,NEW_PASSWORD:a}});setTok(j.AuthenticationResult,CL.ui.email);await loggedIn()}catch(x){$('#cErr').textContent=x.message}},
+ cForgot:async()=>{const em=($('#cEmail')?.value||CL.ui.email||'').trim();if(!em){$('#cErr').textContent='Digite seu e-mail primeiro.';return}try{await cog('ForgotPassword',{ClientId:CL.cfg.client,Username:em});CL.ui={mode:'reset',email:em,session:'',msg:'Enviamos um código para '+em+'.'};render()}catch(x){$('#cErr').textContent=x.message}},
+ cReset:async()=>{const c=$('#cCodeR').value.trim(),a=$('#cPw1').value;try{await cog('ConfirmForgotPassword',{ClientId:CL.cfg.client,Username:CL.ui.email,ConfirmationCode:c,Password:a});CL.ui={mode:'login',email:CL.ui.email,session:'',msg:'Senha alterada. Entre com a nova senha.'};render()}catch(x){$('#cErr').textContent=x.message}},
+ cBackLogin:()=>{CL.ui={mode:'login',email:CL.ui.email,session:'',msg:''};render()},
+ cSync:async()=>{await sync();toast(CL.st==='ok'?'Tudo sincronizado':CST[CL.st]?.[0]||'')},
+ cLogout:()=>confirmDlg('Sair da AWS neste aparelho? Os dados continuam salvos aqui'+(pend()?' e as '+pend()+' alterações pendentes serão enviadas quando você entrar de novo':'')+'.',()=>{CL.auth=null;LS.set('labfiv.auth',null);CL.ui={mode:'login',email:'',session:'',msg:''};go('nuvem')},'Sair'),
+ cLogoutWipe:()=>{if(pend()){toast('Há '+pend()+' alterações não enviadas. Sincronize antes de apagar.');return}confirmDlg('Sair e apagar todos os dados deste aparelho? Os dados continuam na AWS.',()=>{CL.auth=null;LS.set('labfiv.auth',null);DB=empty();saveLocal();CL.out={};LS.set('labfiv.outbox',{});CL.cur=0;LS.set('labfiv.cursor',0);snapNow();go('nuvem')},'Sair e apagar','neg')},
+ cDisconnect:()=>confirmDlg('Desconectar este aparelho da AWS?'+(pend()?' <b>Atenção: '+pend()+' alterações ainda não foram enviadas e ficarão só neste aparelho.</b>':'')+' Os dados locais são mantidos.',()=>{['labfiv.cloud','labfiv.auth','labfiv.outbox','labfiv.cursor','labfiv.linked','labfiv.last'].forEach(k=>LS.set(k,null));CL.cfg=null;CL.auth=null;CL.out={};CL.cur=0;CL.st='';go('nuvem')},'Desconectar','neg'),
  saveEdits:()=>{if(saveEdits())render()},discard:()=>{S.dirty=false;$('#foot').hidden=true;render()}
 };
 function entForm(k,x){const E=ENT[k];
@@ -849,7 +954,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){if(!$('#dlg').hidden)closeDlg();$('#pop').hidden=true}
  if(e.key==='Enter'&&e.target.tagName==='TR'&&e.target.dataset.a){ACT[e.target.dataset.a]?.(e.target.dataset.id)}
- if(e.key==='Enter'&&e.target.closest('#frm')&&e.target.tagName!=='TEXTAREA'){e.preventDefault();submitForm()}});
+ if(e.key==='Enter'&&e.target.closest('#frm')&&e.target.tagName!=='TEXTAREA'){e.preventDefault();submitForm()}
+ if(e.key==='Enter'&&e.target.closest('.lform')&&e.target.tagName==='INPUT'){e.preventDefault();e.target.closest('.lform').querySelector('.btn.em')?.click()}});
 document.addEventListener('submit',e=>{e.preventDefault();submitForm()});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.f){const [p,k]=t.dataset.f.split('.');S.f[p][k]=t.value;if(p==='diag')S.sel.diag.clear();render();return}
@@ -864,7 +970,10 @@ document.addEventListener('input',e=>{const t=e.target;
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.servicos)||!Array.isArray(d.tes))throw 0;DB=Object.assign(empty(),d);DB.config=Object.assign(cfg0(),d.config);save();go('home');toast('Backup importado')}catch(x){toast('Arquivo inválido')}};rd.readAsText(f);e.target.value=''});
 window.addEventListener('hashchange',route);
 
-if(!load())sample();
+if(!load()&&!CL.cfg)sample();
+snapNow();
+setInterval(()=>sync(),60000);window.addEventListener('online',()=>sync());window.addEventListener('offline',()=>{if(CL.cfg){CL.st='off';cloudUI()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setTimeout(()=>sync(),300);
 route();
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
