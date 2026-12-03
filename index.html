@@ -266,8 +266,8 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
 <div class="dlg" id="dlg" hidden><div class="dbox" id="dbox" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 <div id="print"></div>
-<input type="file" id="fileIn" accept=".json,application/json" hidden>
-<input type="file" id="fileMerge" accept=".json,application/json" hidden>
+<input type="file" id="fileIn" hidden>
+<input type="file" id="fileMerge" hidden>
 
 <script>
 {
@@ -1068,11 +1068,16 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&t.type==='search'){const [p,k]=t.dataset.f.split('.');S.f[p][k]=t.value;render();return}
  if(t.dataset.mfilter){const q=t.value.toLowerCase();document.querySelectorAll('#'+t.dataset.mfilter+' label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none');return}
  if(t.dataset.edit){liveRow(t)}});
-$('#fileMerge').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result);if(!COLS.some(c=>Array.isArray(d[c])))throw 0}catch(x){toast('Arquivo inválido');return}
- const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
+function readJson(e,cb){const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>50e6){toast('Arquivo muito grande');return}
+ const rd=new FileReader();rd.onerror=()=>toast('Não consegui ler o arquivo');rd.onload=()=>{let txt=String(rd.result||'').replace(/^\uFEFF/,'').trim(),d;
+  if(!txt.startsWith('{')){toast(/^%PDF/.test(txt)?'Esse arquivo é um PDF. Escolha o arquivo .json':'Esse arquivo não é um JSON do Lab FIV');return}
+  try{d=JSON.parse(txt)}catch(x){toast('O arquivo JSON está incompleto ou corrompido. Baixe de novo e tente outra vez');return}cb(d,f.name)};rd.readAsText(f,'utf-8')}
+const isCad=d=>d&&COLS.some(c=>Array.isArray(d[c]));
+function askMerge(d){if(!isCad(d)){toast('Não encontrei cadastros neste arquivo');return} const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
  openDlg('Importar cadastros',`<p style="margin-top:0">O arquivo tem <b>${esc(cont)}</b>${d.origem?'<br><span class="muted">'+esc(d.origem)+'</span>':''}.</p><p>Cadastros que já existem (mesmo código ou nome) são atualizados; os demais são incluídos. Nada é apagado.${CL.cfg&&linked()?' Depois de importar, tudo é enviado para a AWS.':''}</p>${DB.meta?.exemplo?'<div class="strip cri"><span>O app está com dados de exemplo. Recomendo apagar os exemplos antes, para não misturar com os dados reais.</span></div>':''}`,
-  (DB.meta?.exemplo?btn('Apagar exemplos e importar','doMerge','wipe','em')+btn('Importar junto','doMerge','keep'):btn('Importar','doMerge','keep','em'))+'<button class="btn tr" data-a="close">Cancelar</button>')};rd.readAsText(f);e.target.value=''});
-$('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.servicos)||!Array.isArray(d.tes))throw 0;DB=Object.assign(empty(),d);DB.config=Object.assign(cfg0(),d.config);save();go('home');toast('Backup importado')}catch(x){toast('Arquivo inválido')}};rd.readAsText(f);e.target.value=''});
+  (DB.meta?.exemplo?btn('Apagar exemplos e importar','doMerge','wipe','em')+btn('Importar junto','doMerge','keep'):btn('Importar','doMerge','keep','em'))+'<button class="btn tr" data-a="close">Cancelar</button>')}
+$('#fileMerge').addEventListener('change',e=>readJson(e,askMerge));
+$('#fileIn').addEventListener('change',e=>readJson(e,d=>{if(d.tipo==='labfiv-cadastros'||!Array.isArray(d.servicos)||!Array.isArray(d.tes)){askMerge(d);return}DB=Object.assign(empty(),d);DB.config=Object.assign(cfg0(),d.config);save();go('home');toast('Backup importado')}));
 window.addEventListener('hashchange',route);
 
 if(!load()&&!CL.cfg)sample();
