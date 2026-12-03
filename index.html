@@ -267,6 +267,7 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
 <div class="toast" id="toast" hidden></div>
 <div id="print"></div>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="fileMerge" accept=".json,application/json" hidden>
 
 <script>
 {
@@ -317,23 +318,27 @@ rec:'<path d="M9.5 11.2C7 9.8 4.3 9.9 2.8 11.1c1.3 2.1 3.9 3 6.7 2.4"/><path d="
 tou:'<path d="M9.6 8.4C6.4 8 4 5.9 3.3 2.6c2.1 1.9 4.4 2.8 7.4 3"/><path d="M22.4 8.4c3.2-.4 5.6-2.5 6.3-5.8-2.1 1.9-4.4 2.8-7.4 3"/><path d="M9.2 11.9C6.9 10.9 4.6 11.1 3.4 12.2c1.2 1.8 3.4 2.5 5.8 2"/><path d="M22.8 11.9c2.3-1 4.6-.8 5.8.3-1.2 1.8-3.4 2.5-5.8 2"/><path d="M9.2 18.6V10.4C9.2 7.5 12.2 5.6 16 5.6s6.8 1.9 6.8 4.8v8.2"/><path d="M13.2 7c.9 1 1.9 1.4 2.8 1.4s1.9-.4 2.8-1.4"/><ellipse cx="16" cy="22.4" rx="7.2" ry="4.6"/><circle cx="13" cy="22.4" r=".9"/><circle cx="19" cy="22.4" r=".9"/><circle cx="16" cy="27.6" r="2.2"/><circle cx="12.5" cy="13.4" r=".55"/><circle cx="19.5" cy="13.4" r=".55"/>',
 eq:'<circle cx="11" cy="11" r="4"/><circle cx="22" cy="12" r="3"/><path d="M3 26c1-5 4-7 8-7s7 2 8 7M18 20c1-1 2.5-1.5 4-1.5 3 0 5 2 6 6"/>',
 loc:'<path d="M16 29s9-8 9-15a9 9 0 0 0-18 0c0 7 9 15 9 15z"/><circle cx="16" cy="14" r="3"/>',
+cen:'<path d="M5 27V11l11-6 11 6v16M5 27h22M10 27v-8h5v8M19 15h4M19 20h4M10 14h5"/>',
 cloud:'<path d="M9 25h15a6 6 0 0 0 1-11.9A8.5 8.5 0 0 0 8.6 12 6.6 6.6 0 0 0 9 25z"/>',
 bkp:'<ellipse cx="16" cy="8" rx="10" ry="4"/><path d="M6 8v16c0 2.2 4.5 4 10 4s10-1.8 10-4V8M6 16c0 2.2 4.5 4 10 4s10-1.8 10-4"/>'};
 
 // ---------------- dados ----------------
-const RACAS=['Nelore','Angus','Brangus','Braford','Gir Leiteiro','Girolando','Holandês','Jersey','Senepol','Hereford','Outra'];
+const RACAS=['Aberdeen Angus','Angus','Braford','Brangus','Gir','Gir Leiteiro','Girolando','Hereford','Holandês','Holandês Vermelho','Jersey','Nelore','Nelore Pintado','Polled Hereford','Senepol','Tabapuã','Outra'];
+const centralOpts=()=>[...new Set([...DB.centrais.map(c=>c.nome),...DB.touros.map(t=>t.central),...DB.semen.map(l=>l.central)].filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(c=>[c,c]);
+const racaOpts=()=>[...new Set([...RACAS,...['touros','doadoras','receptoras'].flatMap(c=>DB[c].map(x=>x.raca).filter(Boolean))])].sort((a,b)=>a.localeCompare(b)).map(r=>[r,r]);
 const CATS=['Novilha','Primípara','Multípara','Vaca'];
 const FUNC=['Veterinário OPU','Técnico de laboratório','Responsável TE'];
 function cfg0(){return {lab:'Lab FIV',d30:23,d60:53,precos:{opu:900,km:0,embriao:110,descarte:0,dt:0,vt:0,prenhez:420}}}
-function empty(){return {clientes:[],equipe:[],locais:[],touros:[],doadoras:[],receptoras:[],semen:[],semMov:[],servicos:[],acas:[],estoque:[],tes:[],protocolos:[],config:cfg0(),meta:{}}}
+function empty(){return {clientes:[],centrais:[],equipe:[],locais:[],touros:[],doadoras:[],receptoras:[],semen:[],semMov:[],servicos:[],acas:[],estoque:[],tes:[],protocolos:[],config:cfg0(),meta:{}}}
 let DB=empty();
 function load(){try{const r=localStorage.getItem(KEY);if(r){DB=Object.assign(empty(),JSON.parse(r));DB.config=Object.assign(cfg0(),DB.config);return true}}catch(e){}return false}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Não foi possível salvar neste navegador')}}
 function save(){saveLocal();if(CL.cfg){track();if(pend()&&['ok','err',''].includes(CL.st))CL.st='pend';cloudUI();schedSync()}}
 // ---------------- nuvem (AWS) ----------------
-const COLS=['clientes','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos'];
+const COLS=['clientes','centrais','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const CL={cfg:LS.get('labfiv.cloud',null),auth:LS.get('labfiv.auth',null),out:LS.get('labfiv.outbox',{}),cur:LS.get('labfiv.cursor',0),last:LS.get('labfiv.last',0),st:'',err:'',busy:false,timer:0,ui:{mode:'login',email:'',session:'',msg:''}};
+const OLDC=new Set(['config','clientes','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos']);
+const CL={srv:LS.get('labfiv.srv',1),cfg:LS.get('labfiv.cloud',null),auth:LS.get('labfiv.auth',null),out:LS.get('labfiv.outbox',{}),cur:LS.get('labfiv.cursor',0),last:LS.get('labfiv.last',0),st:'',err:'',busy:false,timer:0,ui:{mode:'login',email:'',session:'',msg:''}};
 let SNAP=new Map();
 const skey=k=>{const i=k.indexOf('#');return [k.slice(0,i),k.slice(i+1)]};
 function recs(){const m=new Map();COLS.forEach(c=>(DB[c]||[]).forEach(x=>{if(x&&x.id)m.set(c+'#'+x.id,JSON.stringify(x))}));m.set('config#main',JSON.stringify(DB.config));return m}
@@ -360,10 +365,10 @@ function applyRemote(items){let n=0;
  if(n){if(DB.meta)DB.meta.exemplo=false;saveLocal();snapNow()}return n}
 async function sync(){if(!CL.cfg||!CL.auth||CL.busy)return;if(!navigator.onLine){CL.st='off';cloudUI();return}
  CL.busy=true;CL.st='sync';cloudUI();let changed=0;
- try{let keys=Object.keys(CL.out);
+ try{let keys=Object.keys(CL.out).filter(k=>CL.srv>=2||OLDC.has(k.split('#')[0]));
   while(keys.length){const b=keys.splice(0,200),snap=b.map(k=>CL.out[k]);await api('POST','/sync',{changes:snap});b.forEach((k,i)=>{if(CL.out[k]===snap[i])delete CL.out[k]});LS.set('labfiv.outbox',CL.out)}
   if($('#dlg').hidden&&!S.dirty&&!document.activeElement?.dataset?.edit){let since=Math.max(0,CL.cur-15e6),mx=CL.cur,next=null;const all=[];
-   do{const j=await api('GET','/sync?since='+since+(next?'&next='+encodeURIComponent(next):''));all.push(...j.items);j.items.forEach(i=>{if(i.ts>mx)mx=i.ts});next=j.next}while(next);
+   do{const j=await api('GET','/sync?since='+since+(next?'&next='+encodeURIComponent(next):''));if((j.v||1)!==CL.srv){CL.srv=j.v||1;LS.set('labfiv.srv',CL.srv)}all.push(...j.items);j.items.forEach(i=>{if(i.ts>mx)mx=i.ts});next=j.next}while(next);
    changed=applyRemote(all);CL.cur=mx;LS.set('labfiv.cursor',mx)}
   CL.last=Date.now();LS.set('labfiv.last',CL.last);CL.err='';CL.st=pend()?'pend':'ok'}
  catch(e){CL.st=e.net?'off':e.login?'login':'err';CL.err=e.message}
@@ -472,7 +477,7 @@ const tabsH=(items,cur,a)=>`<div class="itb" role="tablist">${items.map(([k,l,c]
 const segH=(items,cur,a)=>`<div class="seg">${items.map(([k,l])=>`<button class="${cur===k?'on':''}" data-a="${a}" data-id="${k}">${l}</button>`).join('')}</div>`;
 
 // ---------------- roteamento ----------------
-const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',bkp:'Backup e configurações',nuvem:'Conexão com a AWS'};
+const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',centrais:'Centrais',bkp:'Backup e configurações',nuvem:'Conexão com a AWS'};
 function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';const i=h.indexOf('-');S.page=i<0?h:h.slice(0,i);S.pid=i<0?'':h.slice(i+1);if(!TITLES[S.page]){S.page='home'}if(CL.cfg&&!linked())S.page='nuvem';S.dirty=false;$('#foot').hidden=true;render();window.scrollTo(0,0)}
 function go(h){if(location.hash.slice(1)===h)route();else location.hash=h}
 function render(){
@@ -531,6 +536,7 @@ VIEWS.home=()=>{
   ${tile({t:'Touros',v:DB.touros.length,ic:'tou',h:'touros'})}
   ${tile({t:'Equipe',s:'Veterinários, técnicos, TE',v:DB.equipe.length,ic:'eq',h:'equipe'})}
   ${tile({t:'Locais',s:'Fazendas de OPU e TE',v:DB.locais.length,ic:'loc',h:'locais'})}
+  ${tile({t:'Centrais',s:'Coleta de sêmen e TE',v:DB.centrais.length,ic:'cen',h:'centrais'})}
   ${tile({t:'Backup e configurações',s:'Preços, prazos, dados',ic:'bkp',h:'bkp'})}
  </div></div>`;
 };
@@ -605,7 +611,7 @@ VIEWS.servico=()=>{
   b=card('Etapas da produção in vitro',null,btn('Editar','editPiv',s.id,'',IC.edit),tbl({rows:et,key:x=>x[1],stack:true,cols:[{h:'Etapa',f:x=>`<b>${x[0]}</b>`},{h:'Data',f:x=>br(etapa(s,x[1]))+(p[x[1]+'Data']?' <span class="tag inf">ajustada</span>':'')},{h:'Técnico',f:x=>esc(N.eq(p[x[1]+'Tec'])==='—'?(get('equipe',s.tecId)?.nome||'—'):N.eq(p[x[1]+'Tec']))}]}))+
   card('Lotes de meios e envase',null,'',`<div class="form">${[['Meio MIV','loteMiv'],['Meio FIV','loteFiv'],['Meio CIV','loteCiv'],['Percoll','lotePercoll'],['Óleo','loteOleo'],['Incubadora','incubadora'],['Dia do envase','diaEnvase'],['Forma de envio','envio']].map(([l,k])=>`<div><span>${l}</span><b>${esc(p[k]||'—')}</b></div>`).join('')}</div>`);
  }else if(tab==='dados'){
-  b=card('Dados gerais',null,btn('Editar','editServ',s.id,'',IC.edit),`<div class="form">${[['Nº do serviço',seq(s)],['Data da OPU',br(s.data)],['Cliente',N.cli(s.clienteId)],['Local da OPU',N.loc(s.localId)],['Veterinário OPU',N.eq(s.vetId)],['Técnico',N.eq(s.tecId)],['Responsável TE',N.eq(s.respId)],['Modalidade',s.modalidade||'Embrião'],['Hora início / fim',(s.hIni||'—')+' / '+(s.hFim||'—')],['KM rodados',s.km||'—'],['Data FIV',br(etapa(s,'fiv'))],['Data D3',br(etapa(s,'d3'))],['Data D7 / TE',br(etapa(s,'d7'))],['Data prevista P30',br(addD(etapa(s,'d7'),DB.config.d30))],['Data prevista sexagem',br(addD(etapa(s,'d7'),DB.config.d60))],['Previsão de parto',br(addD(etapa(s,'d7'),276))],['Observação',s.obs||'—']].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`);
+  b=card('Dados gerais',null,btn('Editar','editServ',s.id,'',IC.edit),`<div class="form">${[['Nº do serviço',seq(s)],['Data da OPU',br(s.data)],['Cliente',N.cli(s.clienteId)],['Local da OPU',N.loc(s.localId)],['Veterinário OPU',N.eq(s.vetId)],['Técnico',N.eq(s.tecId)],['Responsável TE',N.eq(s.respId)],['Central de TE',get('centrais',s.centralId)?.nome||'—'],['Modalidade',s.modalidade||'Embrião'],['Hora início / fim',(s.hIni||'—')+' / '+(s.hFim||'—')],['KM rodados',s.km||'—'],['Data FIV',br(etapa(s,'fiv'))],['Data D3',br(etapa(s,'d3'))],['Data D7 / TE',br(etapa(s,'d7'))],['Data prevista P30',br(addD(etapa(s,'d7'),DB.config.d30))],['Data prevista sexagem',br(addD(etapa(s,'d7'),DB.config.d60))],['Previsão de parto',br(addD(etapa(s,'d7'),276))],['Observação',s.obs||'—']].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`);
  }else if(tab==='cob'){
   const vv=valor(s);
   b=(vv.it.some(i=>i.q&&!i.u)?`<div class="strip cri"><span>Há itens sem preço. Confira a tabela de preços.</span><span class="sp"></span>${btn('Tabela de preços','precos','','',IC.gear)}</div>`:'')+
@@ -704,34 +710,37 @@ VIEWS.rel=()=>{
 
 // ---------------- cadastros ----------------
 const ENT={
- clientes:{col:'clientes',t:'Clientes',n:'cliente',fields:()=>[{k:'nome',l:'Nome / razão social',req:1},{k:'fazenda',l:'Fazenda',w:2},{k:'cidade',l:'Cidade / UF',w:2},{k:'doc',l:'CPF / CNPJ',w:2},{k:'telefone',l:'Telefone',w:2},{k:'email',l:'E-mail'}],
-  cols:[{h:'Cliente',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc(x.fazenda||'')}</span>`},{h:'Cidade',f:x=>esc(x.cidade||'—')},{h:'Doadoras',n:1,f:x=>DB.doadoras.filter(d=>d.clienteId===x.id).length},{h:'Receptoras',n:1,f:x=>DB.receptoras.filter(d=>d.clienteId===x.id).length},{h:'Serviços',n:1,f:x=>DB.servicos.filter(d=>d.clienteId===x.id).length}],
-  use:x=>DB.servicos.some(s=>s.clienteId===x.id)||DB.doadoras.some(d=>d.clienteId===x.id)||DB.receptoras.some(d=>d.clienteId===x.id),txt:x=>x.nome+' '+(x.fazenda||'')+' '+(x.cidade||'')},
- doadoras:{col:'doadoras',t:'Doadoras',n:'doadora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'nome',l:'Nome',req:1,w:2},{k:'rgd',l:'RGD / registro',w:2},{k:'raca',l:'Raça',t:'select',o:RACAS.map(r=>[r,r]),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'cod',l:'Código interno',w:2},{k:'nasc',l:'Nascimento',t:'date',w:2},{k:'situacao',l:'Situação',t:'select',o:[['Ativo','Ativa'],['Inativo','Inativa']],d:'Ativo'}],
+ clientes:{col:'clientes',t:'Clientes',n:'cliente',sort:(a,b)=>a.nome.localeCompare(b.nome),fields:()=>[{k:'cod',l:'Código',w:1},{k:'nome',l:'Nome / razão social',req:1,w:3},{k:'fazenda',l:'Fazenda',w:2},{k:'cidade',l:'Cidade / UF',w:2},{k:'doc',l:'CPF / CNPJ',w:2},{k:'telefone',l:'Telefone',w:2},{k:'email',l:'E-mail'}],
+  cols:[{h:'Cliente',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc([x.cod?'Cód. '+x.cod:'',x.fazenda].filter(Boolean).join(' · '))}</span>`},{h:'Telefone',f:x=>esc(x.telefone||'—')},{h:'CPF / CNPJ',f:x=>esc(x.doc||'—')},{h:'Doadoras',n:1,f:x=>DB.doadoras.filter(d=>d.clienteId===x.id).length},{h:'Receptoras',n:1,f:x=>DB.receptoras.filter(d=>d.clienteId===x.id).length},{h:'Serviços',n:1,f:x=>DB.servicos.filter(d=>d.clienteId===x.id).length}],
+  use:x=>DB.servicos.some(s=>s.clienteId===x.id)||DB.doadoras.some(d=>d.clienteId===x.id)||DB.receptoras.some(d=>d.clienteId===x.id),txt:x=>[x.cod,x.nome,x.fazenda,x.cidade,x.doc,x.telefone,x.email].join(' ')},
+ doadoras:{col:'doadoras',t:'Doadoras',n:'doadora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'nome',l:'Nome',req:1,w:2},{k:'rgd',l:'RGD / registro',w:2},{k:'raca',l:'Raça',t:'select',o:racaOpts(),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'cod',l:'Código interno',w:2},{k:'nasc',l:'Nascimento',t:'date',w:2},{k:'situacao',l:'Situação',t:'select',o:[['Ativo','Ativa'],['Inativo','Inativa']],d:'Ativo'}],
   cols:[{h:'Doadora',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc(x.rgd||'')}</span>`},{h:'Proprietário',f:x=>esc(N.cli(x.clienteId))},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'Aspirações',n:1,f:x=>DB.acas.filter(a=>a.doadoraId===x.id).length},{h:'Viáv./aspir.',n:1,f:x=>{const A=DB.acas.filter(a=>a.doadoraId===x.id);return A.length?nf1(sum(A,viav)/A.length):'—'}},{h:'Blasto',n:1,f:x=>{const A=DB.acas.filter(a=>a.doadoraId===x.id&&a.emb!=null);return pct(sum(A,a=>a.emb),sum(A,cultOf))}},{h:'Situação',f:x=>stt(x.situacao==='Inativo'?['Inativa','non']:['Ativa','pos'])}],
   use:x=>DB.acas.some(a=>a.doadoraId===x.id),txt:x=>x.nome+' '+(x.rgd||'')+' '+(x.cod||'')},
- receptoras:{col:'receptoras',t:'Receptoras',n:'receptora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'brinco',l:'Brinco / identificação',req:1,w:2},{k:'registro',l:'Registro / rastreabilidade',w:2},{k:'raca',l:'Raça',t:'select',o:RACAS.map(r=>[r,r]),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'localId',l:'Local',t:'select',o:DB.locais.map(l=>[l.id,l.nome])},{k:'obs',l:'Observação',t:'textarea'}],
+ receptoras:{col:'receptoras',t:'Receptoras',n:'receptora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'brinco',l:'Brinco / identificação',req:1,w:2},{k:'registro',l:'Registro / rastreabilidade',w:2},{k:'raca',l:'Raça',t:'select',o:racaOpts(),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'localId',l:'Local',t:'select',o:DB.locais.map(l=>[l.id,l.nome])},{k:'obs',l:'Observação',t:'textarea'}],
   cols:[{h:'Receptora',f:x=>`<b>${esc(x.brinco)}</b><span class="sm">${esc(x.categoria||'')}</span>`},{h:'Proprietário',f:x=>esc(N.cli(x.clienteId))},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'TEs',n:1,f:x=>DB.tes.filter(t=>t.receptoraId===x.id).length},{h:'Situação',f:x=>stt(recSt(x))}],
   use:x=>DB.tes.some(t=>t.receptoraId===x.id),txt:x=>x.brinco+' '+(x.registro||'')},
- touros:{col:'touros',t:'Touros',n:'touro',fields:()=>[{k:'nome',l:'Nome',req:1,w:2},{k:'abrev',l:'Abreviatura',w:2},{k:'rgd',l:'RGD / registro',w:2},{k:'raca',l:'Raça',t:'select',o:RACAS.map(r=>[r,r]),w:2},{k:'central',l:'Central de coleta',w:2},{k:'beta',l:'Beta-caseína',t:'select',o:[['A1A1','A1A1'],['A1A2','A1A2'],['A2A2','A2A2']],w:2}],
-  cols:[{h:'Touro',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc(x.rgd||'')}</span>`},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'Central',f:x=>esc(x.central||'—')},{h:'Partidas',n:1,f:x=>DB.semen.filter(l=>l.touroId===x.id).length},{h:'Saldo doses',n:1,f:x=>nf1(sum(DB.semen.filter(l=>l.touroId===x.id),semSaldo))},{h:'Blasto',n:1,f:x=>{const A=DB.acas.filter(a=>get('semen',a.semenId)?.touroId===x.id&&a.emb!=null);return pct(sum(A,a=>a.emb),sum(A,cultOf))}}],
-  use:x=>DB.semen.some(l=>l.touroId===x.id),txt:x=>x.nome+' '+(x.rgd||'')+' '+(x.abrev||'')},
+ touros:{col:'touros',t:'Touros',n:'touro',sort:(a,b)=>a.nome.localeCompare(b.nome),fields:()=>[{k:'cod',l:'Código',w:1},{k:'nome',l:'Nome',req:1,w:3},{k:'abrev',l:'Abreviatura',w:2},{k:'rgd',l:'RGD / registro',w:2},{k:'raca',l:'Raça',t:'select',o:racaOpts(),w:2},{k:'central',l:'Central de coleta',t:'select',o:centralOpts(),w:2},{k:'beta',l:'Beta-caseína',t:'select',o:[['A1A1','A1A1'],['A1A2','A1A2'],['A2A2','A2A2']],w:2}],
+  cols:[{h:'Touro',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc([x.abrev,x.rgd].filter(Boolean).join(' · '))}</span>`},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'Central',f:x=>esc(x.central||'—')},{h:'Beta-caseína',f:x=>esc(x.beta||'—')},{h:'Partidas',n:1,f:x=>DB.semen.filter(l=>l.touroId===x.id).length},{h:'Saldo doses',n:1,f:x=>nf1(sum(DB.semen.filter(l=>l.touroId===x.id),semSaldo))},{h:'Blasto',n:1,f:x=>{const A=DB.acas.filter(a=>get('semen',a.semenId)?.touroId===x.id&&a.emb!=null);return pct(sum(A,a=>a.emb),sum(A,cultOf))}}],
+  use:x=>DB.semen.some(l=>l.touroId===x.id),txt:x=>[x.cod,x.nome,x.rgd,x.abrev,x.raca,x.central].join(' ')},
+ centrais:{col:'centrais',t:'Centrais',n:'central',sort:(a,b)=>a.nome.localeCompare(b.nome),fields:()=>[{k:'cod',l:'Código',w:1},{k:'nome',l:'Razão social',req:1,w:3},{k:'abrev',l:'Abreviatura',w:2},{k:'telefone',l:'Telefone',w:2}],
+  cols:[{h:'Central',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc([x.cod?'Cód. '+x.cod:'',x.abrev].filter(Boolean).join(' · '))}</span>`},{h:'Telefone',f:x=>esc(x.telefone||'—')},{h:'Touros',n:1,f:x=>DB.touros.filter(t=>normTxt(t.central)===normTxt(x.nome)).length},{h:'Serviços',n:1,f:x=>DB.servicos.filter(s=>s.centralId===x.id).length}],
+  use:x=>DB.servicos.some(s=>s.centralId===x.id),txt:x=>[x.cod,x.nome,x.abrev,x.telefone].join(' ')},
  equipe:{col:'equipe',t:'Equipe',n:'pessoa',fields:()=>[{k:'nome',l:'Nome',req:1},{k:'funcao',l:'Função',t:'select',o:FUNC.map(r=>[r,r]),req:1,w:2},{k:'telefone',l:'Telefone',w:2}],
   cols:[{h:'Nome',f:x=>`<b>${esc(x.nome)}</b>`},{h:'Função',f:x=>esc(x.funcao)},{h:'Serviços',n:1,f:x=>DB.servicos.filter(s=>s.vetId===x.id||s.tecId===x.id||s.respId===x.id).length}],
   use:x=>DB.servicos.some(s=>s.vetId===x.id||s.tecId===x.id||s.respId===x.id)||DB.tes.some(t=>t.respId===x.id),txt:x=>x.nome+' '+x.funcao},
- locais:{col:'locais',t:'Locais',n:'local',byCli:1,fields:()=>[{k:'nome',l:'Nome do local',req:1},{k:'clienteId',l:'Cliente',t:'select',o:cliOpts(),w:2},{k:'cidade',l:'Cidade / UF',w:2},{k:'km',l:'KM do laboratório',t:'number',w:2}],
-  cols:[{h:'Local',f:x=>`<b>${esc(x.nome)}</b>`},{h:'Cliente',f:x=>esc(N.cli(x.clienteId))},{h:'Cidade',f:x=>esc(x.cidade||'—')},{h:'KM',n:1,f:x=>x.km??'—'}],
-  use:x=>DB.servicos.some(s=>s.localId===x.id),txt:x=>x.nome+' '+(x.cidade||'')}
+ locais:{col:'locais',t:'Locais',n:'local',byCli:1,sort:(a,b)=>a.nome.localeCompare(b.nome),fields:()=>[{k:'cod',l:'Código',w:1},{k:'nome',l:'Nome / razão social',req:1,w:3},{k:'abrev',l:'Abreviatura',w:2},{k:'telefone',l:'Telefone',w:2},{k:'clienteId',l:'Cliente',t:'select',o:cliOpts(),w:2},{k:'cidade',l:'Cidade / UF',w:2},{k:'km',l:'KM do laboratório',t:'number',w:2}],
+  cols:[{h:'Local',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc([x.cod?'Cód. '+x.cod:'',x.abrev].filter(Boolean).join(' · '))}</span>`},{h:'Cliente',f:x=>esc(x.clienteId?N.cli(x.clienteId):'—')},{h:'Telefone',f:x=>esc(x.telefone||'—')},{h:'Cidade',f:x=>esc(x.cidade||'—')},{h:'KM',n:1,f:x=>x.km??'—'}],
+  use:x=>DB.servicos.some(s=>s.localId===x.id),txt:x=>[x.cod,x.nome,x.abrev,x.cidade,x.telefone].join(' ')}
 };
 Object.keys(ENT).forEach(k=>{VIEWS[k]=()=>{const E=ENT[k],f=S.f.cad,q=f.q.trim().toLowerCase();
- const R=DB[E.col].filter(x=>(!q||E.txt(x).toLowerCase().includes(q))&&(!E.byCli||!f.cli||x.clienteId===f.cli));
+ const R=DB[E.col].filter(x=>(!q||E.txt(x).toLowerCase().includes(q))&&(!E.byCli||!f.cli||x.clienteId===f.cli));if(E.sort)R.sort(E.sort);
  return head({title:E.t,filters:fq('cad.q','Pesquisar','Nome, registro, código')+(E.byCli?fsel('cad.cli','Cliente',cliOpts(),'Todos'):'')})+
- `<div class="pc">${card(E.t,R.length,btn('Criar','newEnt',k,'em',IC.plus),tbl({rows:R,key:x=>k+':'+x.id,act:'editEnt',cols:E.cols,empty:'Nada cadastrado.'}))}</div>`}});
+ `<div class="pc">${card(E.t,R.length,btn('Importar','importMerge','','',IC.up)+btn('Criar','newEnt',k,'em',IC.plus),tbl({rows:R,key:x=>k+':'+x.id,act:'editEnt',cols:E.cols,empty:'Nada cadastrado.'}))}</div>`}});
 
 // ---------------- backup ----------------
 VIEWS.bkp=()=>head({title:'Backup e configurações'})+`<div class="pc">
  ${card('Configurações',null,btn('Editar','editCfg','','',IC.edit),`<div class="form">${[['Nome do laboratório',DB.config.lab],['Diagnóstico P30 após a TE',DB.config.d30+' dias'],['Diagnóstico P60 após a TE',DB.config.d60+' dias'],['Taxa de serviço (OPU)',brl(DB.config.precos.opu)],['Preço por km',brl(DB.config.precos.km)],['Preço por embrião',brl(DB.config.precos.embriao)],['Embrião descartado',brl(DB.config.precos.descarte)],['Congelamento DT',brl(DB.config.precos.dt)],['Vitrificação',brl(DB.config.precos.vt)],['Preço por prenhez',brl(DB.config.precos.prenhez)]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`)}
- ${card('Dados deste aparelho',null,'',`<div class="form"><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar backup','import','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}${btn('Carregar dados de exemplo','sample','','tr')}${btn('Apagar tudo','wipe','','neg')}</div>`)}
+ ${card('Dados deste aparelho',null,'',`<div class="form"><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar backup','import','','',IC.up)}${btn('Importar cadastros','importMerge','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}${btn('Carregar dados de exemplo','sample','','tr')}${btn('Apagar tudo','wipe','','neg')}</div>`)}
  <div class="strip"><span>Os dados ficam salvos neste navegador. Exporte o backup com frequência. A sincronização entre usuários fica para a próxima etapa.</span></div></div>`;
 
 
@@ -754,7 +763,7 @@ VIEWS.nuvem=()=>{
   return head({title:'Entrar no Lab FIV',sub:linked()?'Entre para voltar a sincronizar. O que estiver salvo neste aparelho é enviado assim que você entrar.':'Use o e-mail cadastrado pelo administrador. No primeiro acesso, a senha é a temporária recebida por e-mail.'})+`<div class="pc">${frame}${CL.ui.msg?`<div class="strip"><span>${esc(CL.ui.msg)}</span></div>`:''}${card(m==='newpw'?'Criar senha':m==='reset'?'Redefinir senha':'Login',null,'',`<div class="lform">${f}</div>`)}${card('Conexão',null,btn('Desconectar da AWS','cDisconnect','','tr'),`<div class="form"><div><span>Região</span><b>${esc(CL.cfg.region)}</b></div><div><span>API</span><b style="overflow-wrap:anywhere">${esc(CL.cfg.api)}</b></div></div>`)}</div>`}
  const [t,c]=CST[CL.st]||CST[''];
  return head({title:'Conexão com a AWS',sub:'Tudo o que você lança é salvo no aparelho e enviado automaticamente para a AWS.',status:[t,c],acts:btn('Sincronizar agora','cSync','','em'),facets:[['Usuário',esc(CL.auth.email||'—')],['A enviar',pend()],['Última sincronização',CL.last?new Date(CL.last).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—']]})+
- `<div class="pc">${frame}${CL.err&&CL.st!=='ok'?`<div class="strip cri"><span>${esc(CL.err)}</span></div>`:''}
+ `<div class="pc">${frame}${CL.err&&CL.st!=='ok'?`<div class="strip cri"><span>${esc(CL.err)}</span></div>`:''}${CL.srv<2&&Object.keys(CL.out).some(k=>!OLDC.has(k.split('#')[0]))?`<div class="strip cri"><span>Há cadastros novos (centrais) aguardando a atualização da função de sincronização na AWS. Eles continuam salvos neste aparelho e sobem sozinhos depois da atualização.</span></div>`:''}
  ${card('Como funciona',null,'',`<ol class="steps"><li>Cada lançamento fica salvo neste aparelho na hora, com ou sem internet.</li><li>Com internet, o app envia as alterações para a AWS em segundos e baixa o que os outros usuários lançaram.</li><li>Sem sinal (na fazenda), as alterações ficam na fila e são enviadas sozinhas quando a conexão volta.</li><li>Se duas pessoas alterarem o mesmo registro, vale a última alteração enviada.</li></ol>`)}
  ${card('Usuários da equipe',null,'',`<ol class="steps"><li>No console da AWS, abra <b>Cognito → Grupos de usuários → labfiv-usuarios → Usuários → Criar usuário</b>.</li><li>Marque <b>Enviar um convite por e-mail</b>, informe o e-mail da pessoa e escolha <b>Gerar uma senha</b>.</li><li>A pessoa abre o app, cola o mesmo código de conexão e entra com a senha temporária.</li></ol>`)}
  ${card('Este aparelho',null,'',`<div class="tbar" style="padding-top:0">${btn('Sair','cLogout')}${btn('Sair e apagar dados do aparelho','cLogoutWipe','','neg')}${btn('Desconectar da AWS','cDisconnect','','tr')}</div>`)}</div>`;
@@ -785,9 +794,9 @@ function confirmDlg(msg,yes,label='Confirmar',cls='em'){FORM=null;CONF=yes;openD
 function servForm(s){
  openForm({title:s?'Editar serviço '+seq(s):'Novo serviço (OPU)',data:s||{data:today(),modalidade:'Embrião'},fields:[
   {k:'data',l:'Data da OPU',t:'date',req:1,w:2},{k:'modalidade',l:'Modalidade de cobrança',t:'select',o:[['Embrião','Embrião'],['Prenhez','Prenhez']],req:1,w:2},
-  {k:'clienteId',l:'Cliente',t:'select',o:cliOpts(),req:1},{k:'localId',l:'Local da OPU',t:'select',o:v=>DB.locais.filter(l=>!v.clienteId||!l.clienteId||l.clienteId===v.clienteId).map(l=>[l.id,l.nome])},
+  {k:'clienteId',l:'Cliente',t:'select',o:cliOpts(),req:1},{k:'localId',l:'Local da OPU',t:'select',o:v=>DB.locais.filter(l=>!v.clienteId||!l.clienteId||l.clienteId===v.clienteId).sort((a,b)=>(b.clienteId===v.clienteId)-(a.clienteId===v.clienteId)||a.nome.localeCompare(b.nome)).map(l=>[l.id,l.nome])},
   {k:'vetId',l:'Veterinário OPU',t:'select',o:eqOpts('Veterinário OPU'),w:2},{k:'tecId',l:'Técnico de laboratório',t:'select',o:eqOpts('Técnico de laboratório'),w:2},
-  {k:'respId',l:'Responsável TE',t:'select',o:eqOpts('Responsável TE'),w:2},{k:'km',l:'KM rodados (cobrança)',t:'number',w:2},{k:'hIni',l:'Hora início',t:'time',w:2},{k:'hFim',l:'Hora término',t:'time',w:2},{k:'obs',l:'Observação geral',t:'textarea'}],
+  {k:'respId',l:'Responsável TE',t:'select',o:eqOpts('Responsável TE'),w:2},{k:'centralId',l:'Central de TE',t:'select',o:DB.centrais.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>[c.id,c.nome]),w:2},{k:'km',l:'KM rodados (cobrança)',t:'number',w:2},{k:'hIni',l:'Hora início',t:'time',w:2},{k:'hFim',l:'Hora término',t:'time',w:2},{k:'obs',l:'Observação geral',t:'textarea'}],
   save:v=>{if(s){Object.assign(s,v);save();toast('Serviço atualizado');return}
    const n={id:uid(),num:Math.max(0,...DB.servicos.map(x=>x.num||0))+1,piv:{},...v};DB.servicos.push(n);save();toast('Serviço '+seq(n)+' criado');S.tab.servico='acas';go('servico-'+n.id);return 'nav'},
   remove:null});
@@ -857,7 +866,7 @@ function protForm(p){
  if(p){const el=document.getElementById('ff_receptoras');p.receptoras.forEach(r=>{const i=el?.querySelector(`input[value="${r}"]`);if(i)i.checked=true});const c=document.getElementById('ff_receptoras_c');if(c)c.textContent=p.receptoras.length+' selecionada(s)'}}
 // ---- sêmen
 function semForm(){openForm({title:'Novo sêmen (entrada)',wide:1,data:{data:today(),tipo:'0,25',modalidade:'Convencional'},fields:[
- {k:'touroId',l:'Touro',t:'select',o:DB.touros.map(t=>[t.id,t.nome]),req:1,w:2},{k:'partida',l:'Partida',req:1,w:2},{k:'clienteId',l:'Proprietário (vazio = laboratório)',t:'select',o:cliOpts(),w:2},{k:'central',l:'Central de coleta',w:2},
+ {k:'touroId',l:'Touro',t:'select',o:DB.touros.map(t=>[t.id,t.nome]),req:1,w:2},{k:'partida',l:'Partida',req:1,w:2},{k:'clienteId',l:'Proprietário (vazio = laboratório)',t:'select',o:cliOpts(),w:2},{k:'central',l:'Central de coleta',t:'select',o:centralOpts(),w:2},
  {k:'tipo',l:'Tipo de palheta',t:'select',o:['0,25','0,50','Ampola','Pelet','Mini tubo'].map(x=>[x,x]),w:1},{k:'modalidade',l:'Modalidade',t:'select',o:['Convencional','Sexado','Revertido'].map(x=>[x,x]),w:1},{k:'sexo',l:'Sexo (se sexado)',t:'select',o:[['Fêmea','Fêmea'],['Macho','Macho']],w:2},
  {k:'botijao',l:'Botijão',w:1},{k:'caneco',l:'Caneco',w:1},{k:'raque',l:'Raque',w:2},{k:'qtd',l:'Doses recebidas',t:'number',req:1,w:2},{k:'data',l:'Data de entrada',t:'date',req:1,w:2}],
  save:v=>{const {qtd,data,...l}=v;const id=uid();DB.semen.push({id,...l});DB.semMov.push({id:uid(),loteId:id,tipo:'E',qtd,data,dest:'Entrada'});save();toast('Sêmen cadastrado')}})}
@@ -953,6 +962,8 @@ const ACT={
  csvTE:()=>showText('Transferências (CSV)',csvTE(),'labfiv-tes-'+today()+'.csv','text/csv'),
  csvRel:()=>{const {h,r}=relData();showText('Relatório (CSV)',[[h,'aspiracoes','oocitos','viaveis','embrioes','blasto','tes','prenhez_p30'].join(';'),...r.map(x=>[x.l,x.n,x.oo,x.vi,x.emb,pct(x.emb,x.cult),x.te,pct(x.p30,x.d30)].map(csvq).join(';'))].join('\n'),'labfiv-relatorio.csv','text/csv')},
  copy:async()=>{const t=$('#expTxt');try{await navigator.clipboard.writeText(t.value);toast('Copiado')}catch(e){t.select();toast('Texto selecionado — use Copiar do sistema')}},
+ importMerge:()=>$('#fileMerge').click(),
+ doMerge:mode=>{const d=PEND_IMPORT;PEND_IMPORT=null;closeDlg();if(!d)return;if(mode==='wipe'){DB=empty();snapNow()}const r=mergeImport(d);if(DB.meta)DB.meta.exemplo=false;save();render();toast(r.txt)},
  import:()=>{if(CL.cfg&&linked()){confirmDlg('Importar um backup substitui os dados na AWS para todos os usuários do laboratório. Continuar?',()=>$('#fileIn').click(),'Escolher arquivo','neg');return}$('#fileIn').click()},
  sample:()=>{$('#pop').hidden=true;if(CL.cfg){toast('Com a AWS conectada, os dados de exemplo ficam desativados');return}confirmDlg('Substituir os dados atuais por dados de exemplo?',()=>{sample();go('home')},'Carregar')},
  wipe:()=>{if(CL.cfg&&linked()){if(pend()){toast('Ainda há '+pend()+' alterações a enviar. Sincronize antes.');return}confirmDlg('Apagar os dados deste aparelho e baixar tudo de novo da AWS? Nada é apagado na AWS.',()=>{DB=empty();saveLocal();CL.out={};LS.set('labfiv.outbox',{});CL.cur=0;LS.set('labfiv.cursor',0);snapNow();sync();go('home')},'Apagar e baixar de novo','neg');return}
@@ -1020,6 +1031,17 @@ function saveRow(inp){const [id,k]=inp.dataset.edit.split(':');const a=get('acas
  else if(used>0&&used>(n.emb||0))bad='Os destinos (TE, congelados, descartes) somam mais que os embriões D7';
  if(bad){inp.classList.add('bad');toast(bad+' · '+N.doaN(a.doadoraId));return}
  inp.classList.remove('bad');a[k]=(k==='desc'||k==='naoEnv')?(v||0):v;save();setTimeout(render,0)}
+let PEND_IMPORT=null;
+const normTxt=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function mergeImport(d){const res={},order=['clientes','centrais','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos'];
+ order.filter(c=>Array.isArray(d[c])).forEach(c=>{let nw=0,up=0;d[c].forEach(x=>{if(!x||typeof x!=='object')return;
+  let cur=x.id&&DB[c].find(y=>y.id===x.id);
+  if(!cur&&x.cod)cur=DB[c].find(y=>y.cod&&String(y.cod)===String(x.cod));
+  if(!cur&&x.nome&&['clientes','centrais','locais','touros','equipe'].includes(c))cur=DB[c].find(y=>normTxt(y.nome)===normTxt(x.nome));
+  if(cur){Object.entries(x).forEach(([k,v])=>{if(k!=='id'&&v!==''&&v!=null)cur[k]=v});up++}else{DB[c].push({...x,id:x.id||uid()});nw++}});res[c]={nw,up}});
+ const nm={centrais:['central','centrais'],clientes:['cliente','clientes'],locais:['local','locais'],touros:['touro','touros'],doadoras:['doadora','doadoras'],receptoras:['receptora','receptoras'],equipe:['pessoa da equipe','pessoas da equipe']};
+ const parts=Object.entries(res).map(([c,r])=>pl(r.nw+r.up,(nm[c]||[c,c])[0],(nm[c]||[c,c])[1])+(r.up?' ('+r.nw+' novos, '+r.up+' atualizados)':''));
+ return {res,txt:parts.length?'Importado: '+parts.join(', '):'Nenhum cadastro encontrado no arquivo'}}
 // ---------------- eventos ----------------
 document.addEventListener('click',e=>{
  if(e.target.id==='dlg'){closeDlg();return}
@@ -1046,6 +1068,10 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f&&t.type==='search'){const [p,k]=t.dataset.f.split('.');S.f[p][k]=t.value;render();return}
  if(t.dataset.mfilter){const q=t.value.toLowerCase();document.querySelectorAll('#'+t.dataset.mfilter+' label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none');return}
  if(t.dataset.edit){liveRow(t)}});
+$('#fileMerge').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let d;try{d=JSON.parse(rd.result);if(!COLS.some(c=>Array.isArray(d[c])))throw 0}catch(x){toast('Arquivo inválido');return}
+ const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
+ openDlg('Importar cadastros',`<p style="margin-top:0">O arquivo tem <b>${esc(cont)}</b>${d.origem?'<br><span class="muted">'+esc(d.origem)+'</span>':''}.</p><p>Cadastros que já existem (mesmo código ou nome) são atualizados; os demais são incluídos. Nada é apagado.${CL.cfg&&linked()?' Depois de importar, tudo é enviado para a AWS.':''}</p>${DB.meta?.exemplo?'<div class="strip cri"><span>O app está com dados de exemplo. Recomendo apagar os exemplos antes, para não misturar com os dados reais.</span></div>':''}`,
+  (DB.meta?.exemplo?btn('Apagar exemplos e importar','doMerge','wipe','em')+btn('Importar junto','doMerge','keep'):btn('Importar','doMerge','keep','em'))+'<button class="btn tr" data-a="close">Cancelar</button>')};rd.readAsText(f);e.target.value=''});
 $('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.servicos)||!Array.isArray(d.tes))throw 0;DB=Object.assign(empty(),d);DB.config=Object.assign(cfg0(),d.config);save();go('home');toast('Backup importado')}catch(x){toast('Arquivo inválido')}};rd.readAsText(f);e.target.value=''});
 window.addEventListener('hashchange',route);
 
