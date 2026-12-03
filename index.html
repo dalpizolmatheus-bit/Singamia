@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light only">
 <title>Lab FIV</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -14,14 +15,14 @@
    PICTURE: tiles KPI no launchpad; nos apps, a própria tabela/objeto é a figura.
    COLOUR and TYPE: superfície branca sobre #f5f6f7, azul de marca #0070f2, cores semânticas Fiori; fonte 72 (SAP) com fallback Segoe UI/Arial.
    LAYOUT: shell bar fixa 52px, cabeçalho de página branco, conteúdo em cartões; tabelas viram listas empilhadas no celular. */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#f5f6f7,#12171c);--sf:light-dark(#ffffff,#1d232a);--sf2:light-dark(#f5f6f7,#232a31);--hov:light-dark(#eaecee,#2a323a);
 --ink:light-dark(#1d2d3e,#eaecee);--ink2:light-dark(#556b82,#a9b4be);--ln:light-dark(#e5e5e5,#34404b);--fld:light-dark(#556b82,#8396a8);--fldb:light-dark(#bcc3ca,#5b6b79);
 --br:light-dark(#0070f2,#4db1ff);--brt:light-dark(#0064d9,#4db1ff);--brbg:light-dark(#ebf8ff,#163552);--onbr:light-dark(#ffffff,#0d1419);
 --pos:light-dark(#256f3a,#7bd07b);--posbg:light-dark(#f5fae5,#1c3320);--neg:light-dark(#aa0808,#ff8a8a);--negbg:light-dark(#ffeaf4,#3d1d22);
 --cri:light-dark(#b44f00,#ffab1d);--cribg:light-dark(#fff8d6,#3a2e12);--inf:light-dark(#0064d9,#4db1ff);--infbg:light-dark(#e1f4ff,#11304d);
 --sh:0 0 .125rem rgba(34,53,72,.2),0 .125rem .5rem rgba(34,53,72,.12);--px:clamp(16px,3vw,32px)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "72","72full","Segoe UI",-apple-system,Arial,Helvetica,sans-serif;overflow-x:clip}
