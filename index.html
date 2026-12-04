@@ -427,7 +427,7 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='1.0 · 03/12/2026';
+const APP_VER='1.0.2 · 03/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -730,10 +730,10 @@ VIEWS.emb=()=>{
 // ---------------- estoque de sêmen ----------------
 VIEWS.sem=()=>{
  const f=S.f.sem,q=f.q.trim().toLowerCase();
- const R=DB.semen.filter(l=>(!f.cli||l.clienteId===f.cli)&&(!q||[N.tou(l.touroId),l.partida].join(' ').toLowerCase().includes(q))).sort((a,b)=>N.tou(a.touroId).localeCompare(N.tou(b.touroId)));
- return head({title:'Estoque de sêmen',filters:fq('sem.q','Pesquisar','Touro ou partida')+fsel('sem.cli','Proprietário',[['','—'],...cliOpts()].slice(1),'Todos')})+
- `<div class="pc">${card('Partidas',R.length,btn('Novo sêmen','newSem','','em',IC.plus),tbl({rows:R,key:l=>l.id,act:'extrato',cols:[{h:'Touro',f:l=>`<b>${esc(N.tou(l.touroId))}</b><span class="sm">Partida ${esc(l.partida)}</span>`},{h:'Proprietário',f:l=>esc(l.clienteId?N.cli(l.clienteId):'Laboratório')},
-  {h:'Tipo',f:l=>esc((l.tipo||'0,25')+' · '+(l.modalidade||'Convencional')+(l.sexo?' '+l.sexo:''))},{h:'Botijão / caneco',f:l=>esc([l.botijao,l.caneco].filter(Boolean).join(' / ')||'—')},{h:'Entradas',n:1,f:l=>nf1(semE(l.id))},{h:'Uso FIV',n:1,f:l=>nf1(semFIV(l.id))},{h:'Outras saídas',n:1,f:l=>nf1(semS(l.id))},
+ const R=DB.semen.filter(l=>(!f.cli||l.clienteId===f.cli)&&(!q||[N.tou(l.touroId),l.partida,l.central].join(' ').toLowerCase().includes(q))).sort((a,b)=>N.tou(a.touroId).localeCompare(N.tou(b.touroId)));
+ return head({title:'Estoque de sêmen',filters:fq('sem.q','Pesquisar','Touro, partida ou central')+fsel('sem.cli','Proprietário',[['','—'],...cliOpts()].slice(1),'Todos'),facets:[['Partidas',R.length],['Doses em estoque',nf1(sum(R,l=>Math.max(0,semSaldo(l))))]]})+
+ `<div class="pc">${card('Partidas',R.length,btn('Importar','importMerge','','',IC.up)+btn('Extrato em PDF','semPdf','','',IC.dl)+btn('Novo sêmen','newSem','','em',IC.plus),tbl({rows:R,key:l=>l.id,act:'extrato',cols:[{h:'Touro',f:l=>`<b>${esc(N.tou(l.touroId))}</b><span class="sm">Partida ${esc(l.partida)}${l.central?' · '+esc(l.central):''}</span>`},{h:'Proprietário',f:l=>esc(l.clienteId?N.cli(l.clienteId):'Laboratório')},
+  {h:'Tipo',f:l=>esc((l.tipo?l.tipo+' · ':'')+(l.modalidade||'Convencional')+(l.sexo?' '+l.sexo:''))},{h:'Botijão / caneco',f:l=>esc([l.botijao,l.caneco].filter(Boolean).join(' / ')||'—')},{h:'Entradas',n:1,f:l=>nf1(semE(l.id))},{h:'Uso FIV',n:1,f:l=>nf1(semFIV(l.id))},{h:'Outras saídas',n:1,f:l=>nf1(semS(l.id))},
   {h:'Saldo',n:1,f:l=>{const v=semSaldo(l);return tag([nf1(v),v<=0?'neg':v<=5?'cri':'pos'])}}],empty:'Nenhum sêmen cadastrado.'}))}</div>`;
 };
 
@@ -975,6 +975,7 @@ const ACT={
   ids.forEach(i=>{const t=get('tes',i);if(!t)return;if(et==='P30'){t.p30=v;t.p30d=dt}else{t.p60=v==='A'?'A':'P';t.sexo=v==='F'||v==='M'?v:'';t.p60d=dt}});S.sel.diag.clear();save();render();
   toast(pl(ids.length,'diagnóstico lançado','diagnósticos lançados'))},
  newProt:()=>protForm(null),editProt:id=>protForm(get('protocolos',id)),
+ semPdf:()=>semPdfForm(),
  newSem:()=>{if(!DB.touros.length){toast('Cadastre o touro primeiro');go('touros');return}semForm()},extrato:id=>extrato(id),movE:id=>movForm(id,'E'),movS:id=>movForm(id,'S'),
  delMov:id=>{const m=get('semMov',id);DB.semMov=DB.semMov.filter(x=>x!==m);save();extrato(m.loteId);render()},
  delSem:id=>{if(DB.acas.some(a=>a.semenId===id)){toast('Partida usada em FIV não pode ser excluída');return}confirmDlg('Excluir esta partida e seu extrato?',()=>{DB.semen=DB.semen.filter(l=>l.id!==id);DB.semMov=DB.semMov.filter(m=>m.loteId!==id);save()},'Excluir','neg')},
@@ -1072,7 +1073,7 @@ const HB=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,55
 const WMAP={'\u00a0':32,'\u202f':32,'\u2009':32,'\u2007':32,'–':150,'—':151,'‘':145,'’':146,'“':147,'”':148,'•':149,'…':133,'€':128};
 function pdfTxt(v){let o='';for(const ch of String(v??'')){const c=ch.charCodeAt(0);if(c>=32&&c<127||c>=160&&c<=255)o+=ch;else if(WMAP[ch])o+=String.fromCharCode(WMAP[ch]);else if(c<32)o+=' ';else{const b=ch.normalize('NFD')[0];o+=b.charCodeAt(0)<127?b:'?'}}return o}
 function tw(t,size,bold){const W=bold?HB:HW;let w=0;for(const ch of t){const c=ch.charCodeAt(0);let x;if(c>=32&&c<=126)x=W[c-32];else if(c>=192){const b=ch.normalize('NFD').charCodeAt(0);x=b>=32&&b<=126?W[b-32]:556}else x={128:556,133:1000,145:222,146:222,147:333,148:333,149:350,150:556,151:1000,160:278,170:370,176:400,183:278,186:365}[c]||556;w+=x}return w*size/1000}
-function Pdf(){const W=841.89,H=595.28,pages=[];let cur=null;const f2=n=>(Math.round(n*100)/100).toString();
+function Pdf(port){const W=port?595.28:841.89,H=port?841.89:595.28,pages=[];let cur=null;const f2=n=>(Math.round(n*100)/100).toString();
  const col=h=>{const v=parseInt(String(h).slice(1),16);return [(v>>16)&255,(v>>8)&255,v&255].map(x=>(x/255).toFixed(3)).join(' ')};
  const es=t=>t.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)');
  const d={W,H,pages,img:null,
@@ -1152,6 +1153,55 @@ function fatForm(id){const s=get('servicos',id);if(!s)return;const F=s.fat||{};
   ...(s.faturado?[]:[{k:'marcar',l:'Marcar o serviço como faturado',t:'select',req:1,o:[['S','Sim, na data de emissão'],['N','Não, só gerar o PDF']]}])],
   save:v=>{if(v.num&&DB.servicos.some(x=>x.id!==s.id&&String(x.fat?.num)===String(v.num)))return 'A cobrança nº '+v.num+' já foi usada em outro serviço.';
    s.fat={num:v.num,emissao:v.emissao,venc:v.venc,parceiro:v.parceiro,desconto:v.desconto||0};if(v.marcar==='S'&&!s.faturado)s.faturado=v.emissao;save();setTimeout(()=>fatGerar(s.id),30)}})}
+// ---------------- extrato de sêmen em PDF ----------------
+function semMovs(l){const M=DB.semMov.filter(m=>m.loteId===l.id).map(m=>({data:m.data,q:m.tipo==='E'?Number(m.qtd)||0:-(Number(m.qtd)||0),txt:(m.tipo==='E'?'Entrada':(m.dest||'Saída'))+(m.obs?' · '+m.obs:'')}));
+ DB.acas.filter(a=>a.semenId===l.id).forEach(a=>{const sv=get('servicos',a.servicoId);M.push({data:sv?.data||'',q:-(Number(a.doses)||0),txt:'Uso em FIV · '+(sv?'Serviço '+seq(sv)+' · ':'')+N.doaN(a.doadoraId)})});
+ return M.sort((a,b)=>String(a.data).localeCompare(String(b.data)))}
+function wrapPdf(v,size,bold,max){const out=[];let cur='';String(v||'').split(/\s+/).filter(Boolean).forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&tw(pdfTxt(t),size,bold)>max){out.push(cur);cur=w}else cur=t});if(cur)out.push(cur);return out.length?out:['']}
+function semPdfForm(){const com=new Set(DB.semen.filter(l=>l.clienteId).map(l=>l.clienteId));
+ const o=[['*','Todos os clientes'],...DB.clientes.filter(c=>com.has(c.id)).sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>[c.id,c.nome]),...(DB.semen.some(l=>!l.clienteId)?[['_lab','Laboratório (sem proprietário)']]:[])];
+ if(!DB.semen.length){toast('Nenhum sêmen cadastrado');return}
+ openForm({title:'Extrato de sêmen em PDF',ok:'Gerar PDF',data:{cli:S.f.sem.cli&&com.has(S.f.sem.cli)?S.f.sem.cli:'*',mov:'N',zer:'N'},fields:[{k:'cli',l:'Cliente',t:'select',o,req:1},
+  {k:'mov',l:'Detalhar movimentações',t:'select',req:1,w:2,o:[['N','Não, só o saldo'],['S','Sim: entradas, uso em FIV e saídas']]},{k:'zer',l:'Partidas com saldo zero',t:'select',req:1,w:2,o:[['N','Não mostrar'],['S','Mostrar']]}],
+  save:v=>{setTimeout(()=>semGerar(v),30)}})}
+async function semBlob(v){const cfg=DB.config,E=EMP(),cor=corRel(),d=Pdf(true),L=24,RR=d.W-24,LIM=808,n2=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const logo=logoOk()?await logoJpeg(cfg.logo):null,unid=splitUF(E.cidade||'')[0];
+ const lots=DB.semen.filter(l=>v.cli==='*'||(v.cli==='_lab'?!l.clienteId:l.clienteId===v.cli)).map(l=>({l,s:semSaldo(l)})).filter(x=>v.zer==='S'||x.s>0.0001);
+ const gm=new Map();lots.forEach(x=>{const k=x.l.clienteId||'';if(!gm.has(k))gm.set(k,[]);gm.get(k).push(x)});
+ const G=[...gm.entries()].map(([k,a])=>({nome:k?N.cli(k):'Laboratório',a:a.sort((p,q)=>N.tou(p.l.touroId).localeCompare(N.tou(q.l.touroId))||String(p.l.partida).localeCompare(String(q.l.partida)))})).sort((a,b)=>a.nome.localeCompare(b.nome));
+ const X={t:L,r:210,p:288,a:392,c:400};
+ const top=()=>{d.page();if(logo){const bw=118,bh=50,k=Math.min(bw/logo.w,bh/logo.h);d.image(logo,L,14+(bh-logo.h*k)/2,logo.w*k,logo.h*k)}
+  d.text(d.W/2,30,E.razao||cfg.lab||'Lab FIV',{bold:1,size:11,align:'c',max:290});
+  d.text(d.W/2,47,'ESTOQUE DE SÊMEN'+(unid?' - '+unid:''),{bold:1,size:10,align:'c',max:290});
+  if(v.cli!=='*')d.text(d.W/2,60,'Extrato do cliente: '+(v.cli==='_lab'?'Laboratório':N.cli(v.cli)),{size:8,align:'c',color:'#444444',max:300});
+  d.text(RR,30,'Emissão: '+br(today()),{size:8,align:'r'});
+  d.line(L,72,RR,72,{w:1.2,color:cor});
+  [['TOURO',X.t],['RAÇA',X.r],['PARTIDA',X.p],['CENTRAL',X.c]].forEach(([t,x])=>d.text(x,85,t,{bold:1,size:7.5}));d.text(X.a,85,'ATUAL',{bold:1,size:7.5,align:'r'});
+  d.line(L,90,RR,90,{w:.5,color:'#999999'});return 100};
+ let y=top(),tot=0;
+ if(!G.length){d.text(L,y+12,'Nenhuma partida com saldo para este filtro.',{size:9,color:'#555555'})}
+ for(const g of G){if(y+42>LIM)y=top();d.text(L,y+9,'Cliente: '+g.nome,{bold:1,size:9});y+=17;
+  for(const x of g.a){const l=x.l,t=get('touros',l.touroId)||{};const fl=(l.modalidade==='Sexado'?(l.sexo==='Macho'?'(M)':'(F)'):'')+(t.beta?'('+t.beta+')':'');
+   const ln=wrapPdf((t.nome||'—')+(t.rgd?' - '+t.rgd:'')+(fl?' '+fl:''),7.5,false,X.r-X.t-8).slice(0,3);const mv=v.mov==='S'?semMovs(l):[];
+   const h=ln.length*9+4+(mv.length?mv.length*8.5+4:0);
+   if(y+h>LIM){y=top();d.text(L,y+9,'Cliente: '+g.nome+' (continuação)',{bold:1,size:9});y+=17}
+   ln.forEach((s,i)=>d.text(X.t,y+8+i*9,s,{size:7.5}));
+   d.text(X.r,y+8,t.raca||'',{size:7.5,max:X.p-X.r-6});d.text(X.p,y+8,l.partida||'',{size:7.5,max:X.a-X.p-34});
+   d.text(X.a,y+8,n2(x.s),{size:7.5,align:'r'});d.text(X.c,y+8,l.central||t.central||'',{size:7.5,max:RR-X.c});y+=ln.length*9+4;
+   if(mv.length){mv.forEach((m,i)=>{d.text(X.t+12,y+6+i*8.5,(m.data?br(m.data):'—')+'   '+m.txt,{size:6.5,color:'#555555',max:X.a-X.t-60});d.text(X.a,y+6+i*8.5,(m.q>=0?'+':'-')+n2(Math.abs(m.q)),{size:6.5,align:'r',color:m.q<0?'#a1361b':'#555555'})});y+=0;
+    y+=mv.length*8.5+4;d.line(X.t+12,y-2,X.a,y-2,{w:.3,color:'#e0e0e0'})}}
+  const st=sum(g.a,x=>x.s);tot+=st;d.line(L,y+1,X.a,y+1,{w:.5,color:'#bbbbbb'});d.text(L,y+11,'Total',{bold:1,size:8});d.text(X.a,y+11,n2(st),{bold:1,size:8,align:'r'});y+=26}
+ if(G.length>1){if(y+26>LIM)y=top();d.line(L,y,RR,y,{w:1,color:cor});d.text(L,y+13,'Total geral · '+pl(G.length,'cliente','clientes')+', '+pl(lots.length,'partida','partidas'),{bold:1,size:8.5});d.text(X.a,y+13,n2(tot),{bold:1,size:8.5,align:'r'})}
+ const nP=d.pages.length,em=new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+ for(let i=0;i<nP;i++){d.go(i);d.text(RR,44,'Página: '+(i+1)+' de '+nP,{size:8,align:'r'});d.text(L,828,'Gerado pelo Lab FIV em '+em,{size:6.5,color:'#777777'})}
+ const nm=v.cli==='*'?'Todos':v.cli==='_lab'?'Laboratorio':(N.cli(v.cli).normalize('NFD').replace(/[^A-Za-z0-9 ]/g,'').trim().split(/\s+/).slice(0,3).join('_')||'Cliente');
+ return {blob:d.blob('Estoque de sêmen'+(v.cli==='*'?'':' - '+N.cli(v.cli))),name:`Estoque_Semen_${nm}_${today().slice(8,10)}-${today().slice(5,7)}.pdf`,total:tot,pages:nP,clientes:G.length,partidas:lots.length}}
+async function semGerar(v){let o;try{o=await semBlob(v)}catch(e){console.error(e);toast('Não consegui gerar o PDF');return}
+ pdfShow(o,'Extrato de sêmen pronto',[['Cliente',v.cli==='*'?'Todos ('+o.clientes+')':v.cli==='_lab'?'Laboratório':N.cli(v.cli)],['Partidas',o.partidas],['Doses em estoque',nf1(o.total)],['Arquivo',o.name],['Páginas',o.pages]])}
+function pdfShow(o,title,info){if(PDF_OUT?.url)URL.revokeObjectURL(PDF_OUT.url);PDF_OUT=Object.assign(o,{url:URL.createObjectURL(o.blob)});FORM=null;
+ const share=!!(navigator.canShare&&navigator.share&&(()=>{try{return navigator.canShare({files:[new File([o.blob],o.name,{type:'application/pdf'})]})}catch(e){return false}})());
+ openDlg(title,`<div class="form">${info.map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('')}</div>${logoOk()?'':'<div class="strip" style="margin-top:12px"><span>O PDF saiu sem logotipo. Cadastre em Configurações → Empresa e logotipo.</span></div>'}`,
+  (share?btn('Compartilhar','pdfShare','','em'):'')+btn('Baixar PDF','pdfDl','',share?'':'em',IC.dl)+btn('Abrir','pdfOpen')+'<button class="btn tr" data-a="close">Fechar</button>')}
 async function fatGerar(id){const s=get('servicos',id);if(!s)return;let o;try{o=await fatBlob(s)}catch(e){console.error(e);toast('Não consegui gerar o PDF');return}
  if(PDF_OUT?.url)URL.revokeObjectURL(PDF_OUT.url);PDF_OUT=Object.assign(o,{url:URL.createObjectURL(o.blob)});FORM=null;
  const share=!!(navigator.canShare&&navigator.share&&(()=>{try{return navigator.canShare({files:[new File([o.blob],o.name,{type:'application/pdf'})]})}catch(e){return false}})());
@@ -1191,14 +1241,18 @@ function saveRow(inp){const [id,k]=inp.dataset.edit.split(':');const a=get('acas
  inp.classList.remove('bad');a[k]=(k==='desc'||k==='naoEnv')?(v||0):v;save();setTimeout(render,0)}
 let PEND_IMPORT=null;
 const normTxt=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-function mergeImport(d){const res={},order=['clientes','centrais','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos'];
+const REFS={clienteId:'clientes',touroId:'touros',localId:'locais',centralId:'centrais',doadoraId:'doadoras',receptoraId:'receptoras',semenId:'semen',loteId:'semen',servicoId:'servicos',acasId:'acas',estoqueId:'estoque',vetId:'equipe',tecId:'equipe',respId:'equipe'};
+function remapRefs(x,M){if(!x||typeof x!=='object')return x;let y=x;for(const [k,c] of Object.entries(REFS))if(x[k]&&M[c]?.[x[k]]){if(y===x)y={...x};y[k]=M[c][x[k]]}
+ if(Array.isArray(x.receptoras)&&M.receptoras){y=y===x?{...x}:y;y.receptoras=x.receptoras.map(i=>M.receptoras[i]||i)}return y}
+const CNAME={centrais:['central','centrais'],clientes:['cliente','clientes'],locais:['local','locais'],touros:['touro','touros'],doadoras:['doadora','doadoras'],receptoras:['receptora','receptoras'],equipe:['pessoa da equipe','pessoas da equipe'],semen:['partida de sêmen','partidas de sêmen'],semMov:['movimento de sêmen','movimentos de sêmen'],servicos:['serviço','serviços'],acas:['acasalamento','acasalamentos'],estoque:['lote de embriões','lotes de embriões'],tes:['transferência','transferências'],protocolos:['protocolo','protocolos']};
+function mergeImport(d){const MAP={},res={},order=['clientes','centrais','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos'];
  order.filter(c=>Array.isArray(d[c])).forEach(c=>{let nw=0,up=0;d[c].forEach(x=>{if(!x||typeof x!=='object')return;
-  let cur=x.id&&DB[c].find(y=>y.id===x.id);
+  x=remapRefs(x,MAP);let cur=x.id&&DB[c].find(y=>y.id===x.id);
   if(!cur&&x.cod)cur=DB[c].find(y=>y.cod&&String(y.cod)===String(x.cod));
   if(!cur&&x.nome&&['clientes','centrais','locais','touros','equipe'].includes(c))cur=DB[c].find(y=>normTxt(y.nome)===normTxt(x.nome));
-  if(cur){Object.entries(x).forEach(([k,v])=>{if(k!=='id'&&v!==''&&v!=null)cur[k]=v});up++}else{DB[c].push({...x,id:x.id||uid()});nw++}});res[c]={nw,up}});
- const nm={centrais:['central','centrais'],clientes:['cliente','clientes'],locais:['local','locais'],touros:['touro','touros'],doadoras:['doadora','doadoras'],receptoras:['receptora','receptoras'],equipe:['pessoa da equipe','pessoas da equipe']};
- const parts=Object.entries(res).map(([c,r])=>pl(r.nw+r.up,(nm[c]||[c,c])[0],(nm[c]||[c,c])[1])+(r.up?' ('+r.nw+' novos, '+r.up+' atualizados)':''));
+  if(cur){if(x.id&&cur.id!==x.id)(MAP[c]=MAP[c]||{})[x.id]=cur.id;Object.entries(x).forEach(([k,v])=>{if(k!=='id'&&v!==''&&v!=null)cur[k]=v});up++}else{DB[c].push({...x,id:x.id||uid()});nw++}});res[c]={nw,up}});
+ const nm=CNAME;
+ const parts=Object.entries(res).filter(([c])=>c!=='semMov').map(([c,r])=>pl(r.nw+r.up,(nm[c]||[c,c])[0],(nm[c]||[c,c])[1])+(r.up?' ('+r.nw+' novos, '+r.up+' atualizados)':''));
  return {res,txt:parts.length?'Importado: '+parts.join(', '):'Nenhum cadastro encontrado no arquivo'}}
 // ---------------- eventos ----------------
 document.addEventListener('click',e=>{
@@ -1238,7 +1292,7 @@ function parseJsonText(raw,name,size){const txt=String(raw||'').replace(/^﻿/,'
 function readJson(e,cb){const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>50e6){badFile(f.name,f.size,'','Arquivo muito grande.');return}
  const rd=new FileReader();rd.onerror=()=>badFile(f.name,f.size,'','O navegador não conseguiu ler o arquivo.');rd.onload=()=>{const d=parseJsonText(rd.result,f.name,f.size);if(d)cb(d,f.name)};rd.readAsText(f,'utf-8')}
 const isCad=d=>d&&COLS.some(c=>Array.isArray(d[c]));
-function askMerge(d){if(Array.isArray(d))d={clientes:d};if(!isCad(d)){badFile('',null,JSON.stringify(d),'O arquivo é um JSON, mas não tem clientes, touros, locais ou centrais.');return} const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
+function askMerge(d){if(Array.isArray(d))d={clientes:d};if(!isCad(d)){badFile('',null,JSON.stringify(d),'O arquivo é um JSON, mas não tem clientes, touros, locais ou centrais.');return} const cont=COLS.filter(c=>c!=='semMov'&&Array.isArray(d[c])&&d[c].length).map(c=>pl(d[c].length,...(CNAME[c]||[c,c]))).join(', ')+(Array.isArray(d.semMov)&&d.semMov.length?' · '+nf1(sum(d.semMov.filter(m=>m.tipo==='E'),m=>Number(m.qtd)||0))+' doses':'');PEND_IMPORT=d;FORM=null;
  openDlg('Importar cadastros',`<p style="margin-top:0">O arquivo tem <b>${esc(cont)}</b>${d.origem?'<br><span class="muted">'+esc(d.origem)+'</span>':''}.</p><p>Cadastros que já existem (mesmo código ou nome) são atualizados; os demais são incluídos. Nada é apagado.${CL.cfg&&linked()?' Depois de importar, tudo é enviado para a AWS.':''}</p>`,
   btn('Importar','doMerge','keep','em')+'<button class="btn tr" data-a="close">Cancelar</button>')}
 $('#fileMerge').addEventListener('change',e=>readJson(e,askMerge));
