@@ -162,8 +162,9 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
 .mini b{color:var(--ink);font-variant-numeric:tabular-nums}
 @media(max-width:600px){.tiles{gap:10px}.tile{width:calc(50% - 5px);height:150px;padding:12px}.tile.wide{width:100%;height:auto;min-height:150px}.tile .kv{font-size:28px}.tile h3{font-size:14px}}
 .welcome{padding:22px var(--px) 4px}
-body.gated .shell .sbtn{display:none}
-.gate{min-height:calc(100dvh - 52px);display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(90% 60% at 50% 0%,rgba(0,112,242,.07),transparent 70%)}
+body.gated .shell,body.gated #foot{display:none!important}
+body.gated main{padding-top:env(safe-area-inset-top)}
+.gate{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(90% 60% at 50% 0%,rgba(0,112,242,.07),transparent 70%)}
 .gcard{width:100%;max-width:420px;background:var(--sf);border-radius:20px;box-shadow:var(--sh);padding:34px 28px 26px;text-align:center}
 .glogo{display:flex;justify-content:center;margin-bottom:14px}.glogo img{max-height:88px;max-width:260px;mix-blend-mode:multiply}.glogo svg{width:60px;height:60px}
 .gcard h1{margin:4px 0 4px;font-size:22px;line-height:1.25}
@@ -389,7 +390,23 @@ function snapNow(){SNAP=recs()}
 function track(){if(!CL.cfg)return;const now=recs(),u=Date.now();now.forEach((v,k)=>{if(SNAP.get(k)!==v){const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u}}});SNAP.forEach((v,k)=>{if(!now.has(k)){const [c,id]=skey(k);CL.out[k]={c,id,del:true,u}}});SNAP=now;LS.set('labfiv.outbox',CL.out)}
 const pend=()=>Object.keys(CL.out).length;
 const linked=()=>!!(CL.cfg&&LS.get('labfiv.linked',false));
-const gated=()=>!!(CL.cfg&&!CL.auth&&!linked());
+let UNLOCKED=false,LOCKNEXT='',OFFFAIL=0,OFFWAIT=0;
+const gated=()=>!!(CL.cfg&&!UNLOCKED&&!inFrame);
+const hexb=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function pwHash(pw,salt,it){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+ return hexb(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt.match(/../g).map(h=>parseInt(h,16))),iterations:it},k,256))}
+async function saveVerifier(em,pw){try{if(!crypto.subtle)return;const e=em.trim().toLowerCase(),sl=hexb(crypto.getRandomValues(new Uint8Array(16))),it=150000,h=await pwHash(pw,sl,it);
+ const V=(LS.get('labfiv.offauth',[])||[]).filter(x=>x.e!==e);V.unshift({e,s:sl,i:it,h,t:Date.now()});LS.set('labfiv.offauth',V.slice(0,10))}catch(x){}}
+async function checkVerifier(em,pw){const e=em.trim().toLowerCase(),v=(LS.get('labfiv.offauth',[])||[]).find(x=>x.e===e);if(!v)return null;try{return (await pwHash(pw,v.s,v.i))===v.h}catch(x){return false}}
+function unlock(em,msg){UNLOCKED=true;LS.set('labfiv.lastEmail',em);CL.ui={mode:'login',email:'',session:'',msg:''};OFFFAIL=0;const h=LOCKNEXT&&!/^nuvem/.test(LOCKNEXT)?LOCKNEXT:'home';LOCKNEXT='';
+ if(location.hash.slice(1)===h)route();else location.hash=h;if(msg)toast(msg)}
+async function offLogin(em,pw){const err=t=>{const e=$('#cErr');if(e)e.textContent=t};
+ if(Date.now()<OFFWAIT){err('Muitas tentativas. Aguarde alguns segundos.');return}
+ const ok=await checkVerifier(em,pw);
+ if(ok===null){err('Sem internet. O primeiro acesso com este e-mail neste aparelho precisa de internet.');return}
+ if(!ok){OFFFAIL++;if(OFFFAIL>=5){OFFWAIT=Date.now()+30000;OFFFAIL=0}err('Senha incorreta.');return}
+ if(CL.auth&&String(CL.auth.email||'').toLowerCase()!==em.toLowerCase()){CL.auth=null;LS.set('labfiv.auth',null)}
+ CL.st='off';unlock(em,'Entrou sem internet. O que você lançar é enviado quando a conexão voltar.')}
 function initials(){const e=CL.auth?.email||'';if(e){const p=e.split('@')[0].split(/[._\-+]/).filter(Boolean);return ((p.length>1?p[0][0]+p[1][0]:p[0].slice(0,2))||'?').toUpperCase()}
  const n=(EMP().razao||DB.config.lab||'Lab FIV').replace(/[^A-Za-zÀ-ú ]/g,' ').split(/\s+/).filter(w=>w.length>2);return ((n[0]?.[0]||'L')+(n[1]?.[0]||'F')).toUpperCase()}
 const COGMSG={NotAuthorizedException:'E-mail ou senha incorretos.',UserNotFoundException:'E-mail ou senha incorretos.',InvalidPasswordException:'A senha precisa ter pelo menos 8 caracteres, com pelo menos um número.',InvalidParameterException:'Confira os dados informados.',CodeMismatchException:'Código incorreto.',ExpiredCodeException:'Código expirado. Peça outro.',LimitExceededException:'Muitas tentativas. Aguarde alguns minutos.',TooManyRequestsException:'Muitas tentativas. Aguarde alguns minutos.',PasswordResetRequiredException:'É preciso redefinir a senha. Use “Esqueci a senha”.',ResourceNotFoundException:'Código de conexão não confere com a AWS.'};
@@ -409,7 +426,7 @@ function applyRemote(items){let n=0;
   if(!COLS.includes(it.c))continue;const arr=DB[it.c],i=arr.findIndex(x=>x.id===it.id);
   if(it.del){if(i>=0){arr.splice(i,1);n++}}else{const s=JSON.stringify(it.d);if(i>=0){if(JSON.stringify(arr[i])!==s){arr[i]=it.d;n++}}else{arr.push(it.d);n++}}}
  if(n){if(DB.meta)DB.meta.exemplo=false;saveLocal();snapNow()}return n}
-async function sync(){if(!CL.cfg||!CL.auth||CL.busy)return;if(!navigator.onLine){CL.st='off';cloudUI();return}
+async function sync(){if(!CL.cfg||!CL.auth||CL.busy||gated())return;if(!navigator.onLine){CL.st='off';cloudUI();return}
  CL.busy=true;CL.st='sync';cloudUI();let changed=0;
  try{let keys=Object.keys(CL.out).filter(k=>CL.srv>=2||OLDC.has(k.split('#')[0]));
   while(keys.length){const b=keys.splice(0,200),snap=b.map(k=>CL.out[k]);await api('POST','/sync',{changes:snap});b.forEach((k,i)=>{if(CL.out[k]===snap[i])delete CL.out[k]});LS.set('labfiv.outbox',CL.out)}
@@ -430,7 +447,7 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='1.0.3 · 03/12/2026';
+const APP_VER='1.1 · 04/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -532,7 +549,7 @@ const segH=(items,cur,a)=>`<div class="seg">${items.map(([k,l])=>`<button class=
 
 // ---------------- roteamento ----------------
 const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',centrais:'Centrais',bkp:'Configurações',nuvem:'Sincronização'};
-function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';const i=h.indexOf('-');S.page=i<0?h:h.slice(0,i);S.pid=i<0?'':h.slice(i+1);if(!TITLES[S.page]){S.page='home'}if(CL.cfg&&!linked())S.page='nuvem';S.dirty=false;$('#foot').hidden=true;render();window.scrollTo(0,0)}
+function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';const i=h.indexOf('-');S.page=i<0?h:h.slice(0,i);S.pid=i<0?'':h.slice(i+1);if(!TITLES[S.page]){S.page='home'}if(gated()){if(S.page!=='nuvem'||!LOCKNEXT)LOCKNEXT=h;S.page='nuvem'}S.dirty=false;$('#foot').hidden=true;render();window.scrollTo(0,0)}
 function go(h){if(location.hash.slice(1)===h)route();else location.hash=h}
 function render(){
  const ae=document.activeElement,aid=ae&&ae.id,cs=ae&&ae.selectionStart;
@@ -810,7 +827,7 @@ VIEWS.bkp=()=>head({title:'Configurações',sub:'Dados da empresa, preços, par�
 
 
 // ---------------- conexão AWS ----------------
-async function loggedIn(){await firstLink();CL.ui={mode:'login',email:'',session:'',msg:''};CL.st='';await sync();go('home');toast(CL.st==='ok'?'Conectado e sincronizado com a AWS':'Conectado. '+((CST[CL.st]||CST[''])[0]))}
+async function loggedIn(){await firstLink();const em=CL.auth?.email||'';const was=UNLOCKED;UNLOCKED=true;CL.st='';await sync();if(was){CL.ui={mode:'login',email:'',session:'',msg:''};go('home');toast(CL.st==='ok'?'Sincronizado com a AWS':'Conectado. '+((CST[CL.st]||CST[''])[0]))}else unlock(em,CL.st==='ok'?'Bem-vindo! Dados sincronizados.':'Conectado. '+((CST[CL.st]||CST[''])[0]))}
 VIEWS.nuvem=()=>{
  const frame=inFrame?`<div class="strip cri"><span>Nesta pré-visualização dentro do Claude a conexão com a AWS é bloqueada por segurança. Use o app publicado no GitHub Pages para conectar e sincronizar.</span></div>`:'';
  const guide=card('Como criar a estrutura na AWS (uma vez só)',null,'',`<ol class="steps">
@@ -821,11 +838,11 @@ VIEWS.nuvem=()=>{
   <li>Espere o status <b>CREATE_COMPLETE</b> (3 a 5 minutos). Você recebe um e-mail com a senha temporária.</li>
   <li>Na aba <b>Saídas</b>, copie o valor de <b>CodigoConexao</b> e cole acima.</li></ol>`);
  if(!CL.cfg)return head({title:'Conexão com a AWS',sub:'Guarde os dados do laboratório na nuvem e use em vários aparelhos, inclusive sem internet.'})+`<div class="pc">${frame}${card('Conectar este aparelho',null,'',`<div class="lform" style="max-width:640px"><label>Código de conexão (aba Saídas do CloudFormation)<textarea class="inp" id="cCode" rows="4" placeholder='{"api":"https://...","region":"sa-east-1","pool":"...","client":"..."}'>${esc(LAB_AWS)}</textarea></label><div class="err" id="cErr"></div><div>${btn('Conectar','cConnect','','em')}</div></div>`)}${guide}</div>`;
- if(!CL.auth){const m=CL.ui.mode;let f='';
+ if(!CL.auth||gated()){const m=CL.ui.mode;let f='';
   if(m==='newpw')f=`<label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><label>Repita a nova senha<input class="inp" id="cPw2" type="password" autocomplete="new-password"></label><p class="muted" style="margin:0">Mínimo de 8 caracteres, com pelo menos um número.</p><div class="err" id="cErr"></div><div>${btn('Salvar senha e entrar','cNewPw','','em')}</div>`;
   else if(m==='reset')f=`<label>Código recebido por e-mail<input class="inp" id="cCodeR" inputmode="numeric" autocomplete="one-time-code"></label><label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px">${btn('Alterar senha','cReset','','em')}${btn('Voltar','cBackLogin','','tr')}</div>`;
-  else f=`<label>E-mail<input class="inp" id="cEmail" type="email" autocomplete="username" value="${esc(CL.ui.email)}"></label><label>Senha<input class="inp" id="cPw" type="password" autocomplete="current-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Entrar','cLogin','','em')}${btn('Esqueci a senha','cForgot','','tr')}</div>`;
-  if(gated())return `<div class="gate"><div class="gcard"><div class="glogo">${logoOk()?`<img src="${DB.config.logo}" alt="">`:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0070f2"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="4"/><circle cx="27" cy="29" r="6" fill="#fff"/><circle cx="38" cy="37" r="4.5" fill="#fff" opacity=".7"/></svg>'}</div><h1>${esc(EMP().razao||DB.config.lab||'Lab FIV')}</h1><p class="muted" style="margin:0">Gestão de reprodução in vitro</p>${frame}${CL.ui.msg?`<div class="strip" style="margin-top:16px;text-align:left"><span>${esc(CL.ui.msg)}</span></div>`:''}<h2>${m==='newpw'?'Criar sua senha':m==='reset'?'Redefinir senha':'Entrar'}</h2><div class="lform">${f}</div>${m==='login'||!m?'<p class="gfoot">O acesso é criado pelo administrador do laboratório. No primeiro acesso, use a senha temporária que chegou por e-mail.</p>':''}</div></div>`;
+  else f=`<label>E-mail<input class="inp" id="cEmail" type="email" autocomplete="username" value="${esc(CL.ui.email||LS.get('labfiv.lastEmail','')||'')}"></label><label>Senha<input class="inp" id="cPw" type="password" autocomplete="current-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Entrar','cLogin','','em')}${btn('Esqueci a senha','cForgot','','tr')}</div>`;
+  if(gated())return `<div class="gate"><div class="gcard"><div class="glogo">${logoOk()?`<img src="${DB.config.logo}" alt="">`:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0070f2"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="4"/><circle cx="27" cy="29" r="6" fill="#fff"/><circle cx="38" cy="37" r="4.5" fill="#fff" opacity=".7"/></svg>'}</div><h1>${esc(EMP().razao||DB.config.lab||'Lab FIV')}</h1><p class="muted" style="margin:0">Gestão de reprodução in vitro</p>${frame}${CL.ui.msg?`<div class="strip" style="margin-top:16px;text-align:left"><span>${esc(CL.ui.msg)}</span></div>`:''}${!navigator.onLine&&(m==='login'||!m)?'<div class="strip" style="margin-top:16px;text-align:left"><span>Sem internet. Entre com o mesmo e-mail e senha da última vez neste aparelho.</span></div>':''}<h2>${m==='newpw'?'Criar sua senha':m==='reset'?'Redefinir senha':'Entrar'}</h2><div class="lform">${f}</div>${m==='login'||!m?'<p class="gfoot">O acesso é criado pelo administrador do laboratório. No primeiro acesso, use a senha temporária que chegou por e-mail.</p>':''}</div></div>`;
   return head({title:'Entrar no Lab FIV',sub:linked()?'Entre para voltar a sincronizar. O que estiver salvo neste aparelho é enviado assim que você entrar.':'Use o e-mail cadastrado pelo administrador. No primeiro acesso, a senha é a temporária recebida por e-mail.'})+`<div class="pc">${frame}${CL.ui.msg?`<div class="strip"><span>${esc(CL.ui.msg)}</span></div>`:''}${card(m==='newpw'?'Criar senha':m==='reset'?'Redefinir senha':'Login',null,'',`<div class="lform">${f}</div>`)}${adminAws(true)}</div>`}
  const [t,c]=CST[CL.st]||CST[''];
  return head({title:'Sincronização',sub:'Tudo o que você lança fica salvo no aparelho e vai sozinho para a nuvem do laboratório (AWS).',status:[t,c],acts:btn('Sincronizar agora','cSync','','em'),facets:[['Usuário',esc(CL.auth.email||'—')],['A enviar',pend()],['Última sincronização',CL.last?new Date(CL.last).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—']]})+
@@ -1038,17 +1055,18 @@ const ACT={
   confirmDlg('Apagar todos os dados deste aparelho? Exporte um backup antes, se precisar.',()=>{DB=empty();save();go('home');toast('Dados apagados')},'Apagar tudo','neg')},
  cConnect:()=>{const e=connect($('#cCode').value);if(e){$('#cErr').textContent=e;return}render();toast('Código aceito. Agora entre com seu usuário.')},
  cLogin:async()=>{const em=$('#cEmail').value.trim(),pw=$('#cPw').value;if(!em||!pw){$('#cErr').textContent='Informe e-mail e senha.';return}$('#cErr').textContent='Entrando…';
+  if(!navigator.onLine){await offLogin(em,pw);return}
   try{const j=await cog('InitiateAuth',{AuthFlow:'USER_PASSWORD_AUTH',ClientId:CL.cfg.client,AuthParameters:{USERNAME:em,PASSWORD:pw}});
    if(j.ChallengeName==='NEW_PASSWORD_REQUIRED'){CL.ui={mode:'newpw',email:em,session:j.Session,msg:'Primeiro acesso: crie a sua senha definitiva.'};render();return}
-   if(!j.AuthenticationResult)throw new Error('Etapa de login não suportada: '+(j.ChallengeName||'?'));setTok(j.AuthenticationResult,em);await loggedIn()}catch(x){$('#cErr').textContent=x.message}},
+   if(!j.AuthenticationResult)throw new Error('Etapa de login não suportada: '+(j.ChallengeName||'?'));setTok(j.AuthenticationResult,em);await saveVerifier(em,pw);await loggedIn()}catch(x){if(x.net){await offLogin(em,pw);return}$('#cErr').textContent=x.message}},
  cNewPw:async()=>{const a=$('#cPw1').value,b=$('#cPw2').value;if(a!==b){$('#cErr').textContent='As senhas não conferem.';return}$('#cErr').textContent='Salvando…';
-  try{const j=await cog('RespondToAuthChallenge',{ChallengeName:'NEW_PASSWORD_REQUIRED',ClientId:CL.cfg.client,Session:CL.ui.session,ChallengeResponses:{USERNAME:CL.ui.email,NEW_PASSWORD:a}});setTok(j.AuthenticationResult,CL.ui.email);await loggedIn()}catch(x){$('#cErr').textContent=x.message}},
+  try{const j=await cog('RespondToAuthChallenge',{ChallengeName:'NEW_PASSWORD_REQUIRED',ClientId:CL.cfg.client,Session:CL.ui.session,ChallengeResponses:{USERNAME:CL.ui.email,NEW_PASSWORD:a}});setTok(j.AuthenticationResult,CL.ui.email);await saveVerifier(CL.ui.email,a);await loggedIn()}catch(x){$('#cErr').textContent=x.message}},
  cForgot:async()=>{const em=($('#cEmail')?.value||CL.ui.email||'').trim();if(!em){$('#cErr').textContent='Digite seu e-mail primeiro.';return}try{await cog('ForgotPassword',{ClientId:CL.cfg.client,Username:em});CL.ui={mode:'reset',email:em,session:'',msg:'Enviamos um código para '+em+'.'};render()}catch(x){$('#cErr').textContent=x.message}},
  cReset:async()=>{const c=$('#cCodeR').value.trim(),a=$('#cPw1').value;try{await cog('ConfirmForgotPassword',{ClientId:CL.cfg.client,Username:CL.ui.email,ConfirmationCode:c,Password:a});CL.ui={mode:'login',email:CL.ui.email,session:'',msg:'Senha alterada. Entre com a nova senha.'};render()}catch(x){$('#cErr').textContent=x.message}},
  cBackLogin:()=>{CL.ui={mode:'login',email:CL.ui.email,session:'',msg:''};render()},
  cSync:async()=>{await sync();toast(CL.st==='ok'?'Tudo sincronizado':CST[CL.st]?.[0]||'')},
- cLogout:()=>confirmDlg('Sair da AWS neste aparelho? Os dados continuam salvos aqui'+(pend()?' e as '+pend()+' alterações pendentes serão enviadas quando você entrar de novo':'')+'.',()=>{CL.auth=null;LS.set('labfiv.auth',null);CL.ui={mode:'login',email:'',session:'',msg:''};go('nuvem')},'Sair'),
- cLogoutWipe:()=>{if(pend()){toast('Há '+pend()+' alterações não enviadas. Sincronize antes de apagar.');return}confirmDlg('Sair e apagar todos os dados deste aparelho? Os dados continuam na AWS.',()=>{CL.auth=null;LS.set('labfiv.auth',null);DB=empty();saveLocal();CL.out={};LS.set('labfiv.outbox',{});CL.cur=0;LS.set('labfiv.cursor',0);snapNow();go('nuvem')},'Sair e apagar','neg')},
+ cLogout:()=>confirmDlg('Sair do Lab FIV neste aparelho? Os dados continuam salvos aqui'+(pend()?' e as '+pend()+' alterações pendentes serão enviadas quando você entrar de novo':'')+'.',()=>{CL.auth=null;LS.set('labfiv.auth',null);UNLOCKED=false;LOCKNEXT='';CL.ui={mode:'login',email:'',session:'',msg:''};go('home')},'Sair'),
+ cLogoutWipe:()=>{if(pend()){toast('Há '+pend()+' alterações não enviadas. Sincronize antes de apagar.');return}confirmDlg('Sair e apagar todos os dados deste aparelho? Os dados continuam na AWS.',()=>{CL.auth=null;LS.set('labfiv.auth',null);UNLOCKED=false;LOCKNEXT='';LS.set('labfiv.offauth',[]);DB=empty();saveLocal();CL.out={};LS.set('labfiv.outbox',{});CL.cur=0;LS.set('labfiv.cursor',0);snapNow();go('nuvem')},'Sair e apagar','neg')},
  cDisconnect:()=>confirmDlg('Desconectar este aparelho da AWS?'+(pend()?' <b>Atenção: '+pend()+' alterações ainda não foram enviadas e ficarão só neste aparelho.</b>':'')+' Os dados locais são mantidos.',()=>{['labfiv.cloud','labfiv.auth','labfiv.outbox','labfiv.cursor','labfiv.linked','labfiv.last'].forEach(k=>LS.set(k,null));CL.cfg=null;CL.auth=null;CL.out={};CL.cur=0;CL.st='';go('nuvem')},'Desconectar','neg'),
  saveEdits:()=>{if(saveEdits())render()},discard:()=>{S.dirty=false;$('#foot').hidden=true;render()}
 };
