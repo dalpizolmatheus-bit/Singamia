@@ -237,6 +237,11 @@ details.adm{margin-top:16px}details.adm>summary{cursor:pointer;color:var(--ink2)
 .pnl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--sf2,#f5f6f7);box-shadow:inset 0 0 0 1px var(--ln)}
 .pnt{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:4px}.pnt small{color:var(--ink2)}.pnt .inp{margin-top:4px;font-size:13px}
 .pbt{display:flex;flex-wrap:wrap;gap:8px}
+.fgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;padding:4px 16px 16px}
+.fth{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;cursor:pointer;text-align:left;font:inherit;color:var(--ink2);font-size:12px}
+.fth img,.fth i{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;box-shadow:inset 0 0 0 1px var(--ln);background:var(--sf2,#f5f6f7)}
+.fth:hover img{outline:2px solid var(--brt);outline-offset:2px}
+.fview{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:160px}.fview img{max-width:100%;max-height:70vh;border-radius:8px;box-shadow:0 0 0 1px var(--ln)}.fview img.blur{filter:blur(2px);opacity:.7}
 .dhint{display:block;margin-top:2px}.dhint .neg{color:var(--neg)}.dhint .pos{color:var(--pos)}.dhint .btn{margin-left:6px;padding:4px 10px;min-height:0;font-size:13px}
 .dbox{background:var(--sf);border-radius:12px;box-shadow:0 1rem 3rem rgba(0,0,0,.3);width:100%;max-width:640px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
 .dbox.wide{max-width:860px}
@@ -315,6 +320,7 @@ details.adm{margin-top:16px}details.adm>summary{cursor:pointer;color:var(--ink2)
 <input type="file" id="fileIn" hidden>
 <input type="file" id="fileMerge" hidden>
 <input type="file" id="fileLogo" accept="image/*,.svg" hidden>
+<input type="file" id="fileFicha" accept="image/*" multiple hidden>
 
 <script>
 /* QR Code Generator for JavaScript · Copyright (c) 2009 Kazuhiko Arase · MIT license · https://github.com/kazuhikoarase/qrcode-generator */
@@ -380,13 +386,13 @@ const racaOpts=()=>[...new Set([...RACAS,...['touros','doadoras','receptoras'].f
 const CATS=['Novilha','Primípara','Multípara','Vaca'];
 const FUNC=['Veterinário OPU','Técnico de laboratório','Embriologista','Responsável TE'];
 function cfg0(){return {lab:'Lab FIV',d30:23,d60:53,precos:{opu:0,km:0,embriao:0,descarte:0,dt:0,vt:0,prenhez:0,congModo:'taxa'}}}
-function empty(){return {clientes:[],centrais:[],equipe:[],locais:[],touros:[],doadoras:[],receptoras:[],semen:[],semMov:[],servicos:[],acas:[],estoque:[],tes:[],protocolos:[],pub:[],config:cfg0(),meta:{}}}
+function empty(){return {clientes:[],centrais:[],equipe:[],locais:[],touros:[],doadoras:[],receptoras:[],semen:[],semMov:[],servicos:[],acas:[],estoque:[],tes:[],protocolos:[],pub:[],fotos:[],campo:[],config:cfg0(),meta:{}}}
 let DB=empty();
 function load(){try{const r=localStorage.getItem(KEY);if(r){DB=Object.assign(empty(),JSON.parse(r));DB.config=Object.assign(cfg0(),DB.config);return true}}catch(e){}return false}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Não foi possível salvar neste navegador')}}
 function save(){pubRefresh();saveLocal();if(CL.cfg){track();if(pend()&&['ok','err',''].includes(CL.st))CL.st='pend';cloudUI();schedSync()}}
 // ---------------- nuvem (AWS) ----------------
-const COLS=['clientes','centrais','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos','pub'];
+const COLS=['clientes','centrais','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos','pub','fotos','campo'];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const OLDC=new Set(['config','clientes','equipe','locais','touros','doadoras','receptoras','semen','semMov','servicos','acas','estoque','tes','protocolos']);
 const CL={srv:LS.get('labfiv.srv',1),cfg:LS.get('labfiv.cloud',null),auth:LS.get('labfiv.auth',null),out:LS.get('labfiv.outbox',{}),cur:LS.get('labfiv.cursor',0),last:LS.get('labfiv.last',0),st:'',err:'',busy:false,timer:0,ui:{mode:'login',email:'',session:'',msg:''}};
@@ -454,7 +460,7 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='1.2 · 04/12/2026';
+const APP_VER='1.3 · 04/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -693,7 +699,9 @@ VIEWS.servico=()=>{
    foot:A.length?['Total',nf(st.emb),sum(A,a=>teFresh(a.id)),sum(A,a=>congQ(a.id,'DT')),sum(A,a=>congQ(a.id,'VT')),sum(A,a=>a.desc),sum(A,a=>a.naoEnv),`<b>${st.disp}</b>`,'']:null,empty:'Sem acasalamentos.'}))+
   card('Embriões congelados deste serviço',DB.estoque.filter(e=>A.some(a=>a.id===e.acasId)).length,'',tbl({rows:DB.estoque.filter(e=>A.some(a=>a.id===e.acasId)),key:e=>e.id,cols:[{h:'Doadora × touro',f:e=>esc(embLbl(estGen(e)))},{h:'Tipo',f:e=>e.tipo==='VT'?'Vitrificado':'Congelado (DT)'},{h:'Botijão / caneco / raque',f:e=>esc([e.botijao,e.caneco,e.raque].filter(Boolean).join(' / ')||'—')},{h:'Qtd.',n:1,f:e=>e.qtd},{h:'Saldo',n:1,f:e=>estSaldo(e)},{h:'',f:e=>`<button class="ibtn neg" data-a="delEst" data-id="${e.id}" aria-label="Excluir">${IC.del}</button>`}],empty:'Nada congelado.'}));
  }else if(tab==='te'){
-  b=card('Transferências',T.length,btn('Nova TE','newTE','A:','em',IC.plus),teTable(T));
+  const FT=(DB.fotos||[]).filter(f=>f.servicoId===s.id).sort((a,b)=>a.em-b.em),cl=campoOn(s.id);
+  b=card('Transferências',T.length,btn('Importar ficha de campo','fichaUp',s.id,'',IC.up)+btn(cl?'Link do técnico (ativo)':'Link do técnico','campoLink',s.id,'',IC.copy)+btn('Nova TE','newTE','A:','em',IC.plus),teTable(T))+
+  card('Fichas de campo',FT.length,'',FT.length?`<div class="fgal">${FT.map(f=>`<button class="fth" data-a="fotoVer" data-id="${f.id}">${thumbOk(f.thumb)?`<img src="${f.thumb}" alt="">`:'<i></i>'}<span>${f.origem==='campo'?'Técnico':'Laboratório'} · ${new Date(f.em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></button>`).join('')}</div>`:`<p class="muted" style="margin:0;padding:4px 16px 16px">Nenhuma ficha ainda. Use “Importar ficha de campo” ou envie o link para o técnico${cl?' (o link está ativo)':''}.</p>`);
  }else if(tab==='piv'){
   const p=s.piv||{};const et=[['MIV · maturação','miv',0],['FIV · fecundação','fiv',1],['CIV · cultivo','civ',2],['D3 · clivagem','d3',4],['D6','d6',7],['D7 · blastocisto / TE','d7',8]];
   b=card('Etapas da produção in vitro',null,btn('Editar','editPiv',s.id,'',IC.edit),tbl({rows:et,key:x=>x[1],stack:true,cols:[{h:'Etapa',f:x=>`<b>${x[0]}</b>`},{h:'Data',f:x=>br(etapa(s,x[1]))+(p[x[1]+'Data']?' <span class="tag inf">ajustada</span>':'')},{h:'Técnico',f:x=>esc(N.eq(p[x[1]+'Tec'])==='—'?(get('equipe',s.tecId)?.nome||'—'):N.eq(p[x[1]+'Tec']))}]}))+
@@ -1027,7 +1035,16 @@ const ACT={
  editPiv:id=>pivForm(get('servicos',id)),congelar:id=>congForm(id),newEst:()=>estForm(),
  delEst:id=>{const e=get('estoque',id);if(DB.tes.some(t=>t.estoqueId===id)){toast('Já há TEs com embriões deste lote');return}confirmDlg('Excluir este lote de embriões congelados?',()=>{DB.estoque=DB.estoque.filter(x=>x!==e);save()},'Excluir','neg')},
  baixaEst:id=>{const e=get('estoque',id);openForm({title:'Baixa de embriões',data:{qtd:1},note:'Use para descarte, morte no descongelamento ou envio a terceiros.',fields:[{k:'qtd',l:'Quantidade',t:'number',req:1}],save:v=>{if(!v.qtd||v.qtd>estSaldo(e))return 'Quantidade inválida (saldo '+estSaldo(e)+').';e.baixa=(e.baixa||0)+v.qtd;save();toast('Baixa registrada')}})},
- newTE:id=>teForm(id),openTE:id=>teDetail(id),
+ newTE:id=>teForm(id),
+ fichaUp:id=>{FICHA_SID=id;$('#fileFicha').click()},campoLink:id=>campoDlg(id),fotoVer:id=>fotoVer(id),
+ campoOn:id=>{if(!curBase()&&!DB.config.pubBase){toast('Abra o app pelo endereço publicado para gerar o link');return}campoCreate(id);campoDlg(id);render();toast('Link do técnico pronto')},
+ campoOff:id=>confirmDlg('Desativar o link do técnico? Ele deixa de abrir e não aceita mais fotos. Dá para reativar depois.',()=>{const c=campoOf(id);if(c){c.ativo=false;c.atualizado=Date.now();save()}render();toast('Link desativado')},'Desativar','neg'),
+ campoCopy:id=>{const L=campoLink(campoOn(id));const ok=()=>toast('Link copiado');const fb=()=>{const i=$('#campoUrl');if(i){i.select();document.execCommand('copy');ok()}};if(navigator.clipboard)navigator.clipboard.writeText(L).then(ok).catch(fb);else fb()},
+ campoWa:id=>{const s=get('servicos',id),L=campoLink(campoOn(id));const t=`Olá! Segue o link do serviço ${seq(s)} – ${N.cli(s.clienteId)} (OPU de ${br(s.data)}) para enviar a foto da ficha de campo:\n${L}`;window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener')},
+ campoQr:id=>{const s=get('servicos',id),L=campoLink(campoOn(id));openDlg('QR code do link do técnico · '+seq(s),`<div style="text-align:center">${qrSvg(L,240)}<p class="muted" style="margin:10px 0 0;word-break:break-all;font-size:12.5px">${esc(L)}</p></div>`,btn('Voltar','campoLink',id)+'<button class="btn tr" data-a="close">Fechar</button>')},
+ fotoFull:async id=>{try{window.open(await fotoBlob(id),'_blank')}catch(e){toast(e.message)}},
+ fotoDl:async id=>{try{const u=await fotoBlob(id);const f=(DB.fotos||[]).find(x=>x.id===id);const s=get('servicos',f?.servicoId);const a=document.createElement('a');a.href=u;a.download='Ficha_campo_'+(s?String(s.num).padStart(4,'0'):'')+'_'+id.slice(0,6)+'.jpg';document.body.appendChild(a);a.click();a.remove()}catch(e){toast(e.message)}},
+ fotoDel:id=>confirmDlg('Excluir esta foto da ficha de campo?',()=>{DB.fotos=(DB.fotos||[]).filter(f=>f.id!==id);save();closeDlg();render();toast('Foto excluída')},'Excluir','neg'),openTE:id=>teDetail(id),
  delTE:id=>confirmDlg('Excluir esta transferência? O embrião volta a ficar disponível.',()=>{DB.tes=DB.tes.filter(t=>t.id!==id);save();toast('Transferência excluída')},'Excluir','neg'),
  undoDg:id=>{Object.assign(get('tes',id),{p30:'',p30d:'',p60:'',p60d:'',sexo:''});save();closeDlg();render();toast('Diagnóstico desfeito')},
  liberar:id=>{get('tes',id).lib=true;save();closeDlg();render();toast('Receptora liberada')},
@@ -1241,7 +1258,7 @@ function pubSnap(s,I){const T=I.tesS[s.id]||[],d30=T.filter(t=>t.p30==='P'||t.p3
   diag:{te:T.length,d30:d30.length,p30:d30.filter(t=>t.p30==='P').length}}}
 const pubEmp=()=>{const E=EMP();return {tipo:'empresa',ativo:true,razao:E.razao||DB.config.lab||'Lab FIV',logo:logoOk()?DB.config.logo:'',cor:corRel(),mapa:E.mapa||'',cidade:E.cidade||'',telefone:E.telefone||'',email:E.email||''}};
 let PUBBUSY=false;
-function pubRefresh(){if(PUBBUSY||!DB.pub||!DB.pub.length)return;PUBBUSY=true;try{let I=null;const now=Date.now();
+function pubRefresh(){if(PUBBUSY)return;campoRefresh();if(!DB.pub||!DB.pub.length)return;PUBBUSY=true;try{let I=null;const now=Date.now();
  for(const p of DB.pub){let nd;if(p.tipo==='empresa')nd=pubEmp();else{if(p.ativo===false)continue;const sv=get('servicos',p.servicoId);if(!sv){p.ativo=false;p.atualizado=now;continue}I=I||pubIdx();nd=pubSnap(sv,I)}
   const cur={};Object.keys(nd).forEach(k=>cur[k]=p[k]);if(JSON.stringify(cur)!==JSON.stringify(nd)){Object.assign(p,nd);p.atualizado=now}}}finally{PUBBUSY=false}}
 function pubCreate(sid){const now=Date.now();DB.pub=DB.pub||[];
@@ -1256,6 +1273,48 @@ function painelBox(s){const p=pubOf(s.id),on=p&&p.ativo!==false,L=pubLink(p);
  return `<div class="pnl"><div class="pnt"><b>Painel público do trabalho</b><small>Quem tiver o link ou o QR code vê os resultados desta OPU. Valores de cobrança não aparecem.</small>${L?`<input class="inp" id="pubUrl" readonly value="${esc(L)}">`:'<span class="neg" style="font-size:13px">Abra o app pelo endereço publicado (GitHub Pages) para gerar o endereço do link.</span>'}</div>
  <div class="pbt">${L?btn('Copiar link','pubCopy',s.id,'em',IC.copy)+btn('Abrir','pubOpen',s.id)+btn('QR code','pubQr',s.id):''}${btn('Desativar','pubOff',s.id,'neg')}</div></div>`}
 function pubAfter(id){if(!$('#dlg').hidden&&$('#dbox').dataset.fat===id)ACT.fatDet(id);else render()}
+
+// ---------------- fichas de campo (fotos) e link do técnico ----------------
+const thumbOk=t=>typeof t==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t);
+const campoOf=sid=>(DB.campo||[]).find(c=>c.servicoId===sid);
+const campoOn=sid=>{const c=campoOf(sid);return c&&c.ativo!==false&&(!c.expira||c.expira>Date.now())?c:null};
+const campoLink=c=>c&&pubBase()?pubBase()+'campo.html?k='+c.id:'';
+function campoSnap(s){const T=tesOfServ(s.id);
+ return {tipo:'campo',emp:DB.config.pubEmp||'',serv:{num:seq(s),data:s.data,cliente:N.cli(s.clienteId),local:s.localId?N.loc(s.localId):'',modalidade:s.modalidade||'Embrião',vet:s.vetId?N.eq(s.vetId):'',resp:s.respId?N.eq(s.respId):'',d7:etapa(s,'d7')},
+  embrioes:acasOf(s.id).map(a=>{const t=get('touros',get('semen',a.semenId)?.touroId);return {doa:N.doaN(a.doadoraId),tou:t?t.nome:'—',emb:a.emb??null,disp:Math.max(0,dispAcas(a))}}),
+  tes:T.map(t=>({rec:get('receptoras',t.receptoraId)?.brinco||'—',emb:embLbl(teGen(t)),data:t.data})).sort((a,b)=>String(a.rec).localeCompare(String(b.rec),'pt-BR',{numeric:true}))}}
+let CAMPOBUSY=false;
+function campoRefresh(){if(CAMPOBUSY||!DB.campo||!DB.campo.length)return;CAMPOBUSY=true;try{const now=Date.now();
+ for(const c of DB.campo){if(c.ativo===false||(c.expira&&c.expira<now))continue;const sv=get('servicos',c.servicoId);if(!sv){c.ativo=false;c.atualizado=now;continue}
+  const nd=campoSnap(sv),cur={};Object.keys(nd).forEach(k=>cur[k]=c[k]);if(JSON.stringify(cur)!==JSON.stringify(nd)){Object.assign(c,nd);c.atualizado=now}}}finally{CAMPOBUSY=false}}
+function campoCreate(sid){const now=Date.now(),D30=30*864e5;DB.campo=DB.campo||[];DB.pub=DB.pub||[];
+ if(!DB.config.pubEmp)DB.config.pubEmp='e'+rnd64(15);if(!DB.pub.some(p=>p.id===DB.config.pubEmp))DB.pub.push({id:DB.config.pubEmp,tipo:'empresa',criado:now});
+ const cb=curBase();if(!DB.config.pubBase&&/^https:/.test(cb))DB.config.pubBase=cb;
+ let c=campoOf(sid);if(c){c.ativo=true;c.expira=now+D30;c.atualizado=now}else{c={id:rnd64(16),servicoId:sid,ativo:true,criado:now,expira:now+D30};DB.campo.push(c)}save();return c}
+function campoDlg(sid){const s=get('servicos',sid);if(!s)return;const c=campoOf(sid),on=campoOn(sid),L=campoLink(on);FORM=null;
+ const venc=c&&c.expira&&c.expira<Date.now();
+ const body=!on?`<p style="margin-top:0">Gere um link para o técnico de campo enviar a <b>foto da ficha</b> deste serviço pelo celular, sem login.</p><ul class="muted" style="margin:0;padding-left:18px;line-height:1.6"><li>Ele vê os dados do serviço, mas não consegue alterar nada.</li><li>Só pode enviar fotos, que chegam aqui na aba Transferências.</li><li>O link vale por 30 dias e pode ser desativado a qualquer momento.</li></ul>${c?`<div class="strip" style="margin-top:12px"><span>${venc?'O link anterior venceu.':'O link anterior foi desativado.'} Ao gerar de novo, o mesmo endereço volta a funcionar por mais 30 dias.</span></div>`:''}`
+  :`<p style="margin-top:0">Envie este link para o técnico. Ele abre no celular, vê os dados do serviço e envia a foto da ficha pela galeria.</p>${L?`<input class="inp" id="campoUrl" readonly value="${esc(L)}">`:'<div class="strip cri"><span>Abra o app pelo endereço publicado (GitHub Pages) para gerar o endereço do link.</span></div>'}<p class="muted" style="margin:8px 0 0">Válido até ${new Date(on.expira).toLocaleDateString('pt-BR')} · ${pl((DB.fotos||[]).filter(f=>f.servicoId===sid&&f.origem==='campo').length,'foto recebida','fotos recebidas')} pelo link</p>`;
+ const foot=!on?btn(c?'Reativar link':'Gerar link','campoOn',sid,'em',IC.plus)+'<button class="btn tr" data-a="close">Fechar</button>'
+  :(L?btn('Enviar pelo WhatsApp','campoWa',sid,'em')+btn('Copiar link','campoCopy',sid,'',IC.copy)+btn('QR code','campoQr',sid):'')+btn('Desativar','campoOff',sid,'neg')+'<button class="btn tr" data-a="close">Fechar</button>';
+ openDlg('Link do técnico de campo · '+seq(s),body,foot)}
+let FICHA_SID=null;const FOTOCACHE=new Map();
+function imgPrep(f,maxL=2200,maxB=1800000){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Não consegui ler a imagem'));fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('Formato de imagem não suportado. Use foto JPG ou PNG.'));
+ im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,maxL/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>maxB*1.37&&q>.45){q-=.08;u=c.toDataURL('image/jpeg',q)}const tk=Math.min(1,220/Math.max(w,h)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(w*tk));t.height=Math.max(1,Math.round(h*tk));t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+  res({img:u.split(',')[1],thumb:t.toDataURL('image/jpeg',.6),w,h,nome:f.name||'foto.jpg'})};im.src=fr.result};fr.readAsDataURL(f)})}
+async function fichaUpload(files){const sid=FICHA_SID;if(!sid||!files.length)return;
+ if(!CL.cfg||inFrame){toast('O envio de fichas precisa da AWS conectada (use o app publicado).');return}
+ if(!CL.auth||!navigator.onLine){toast('Para enviar a ficha é preciso internet. Entre novamente se a sessão expirou.');return}
+ let ok=0;for(let i=0;i<files.length;i++){toast(`Enviando ficha ${i+1} de ${files.length}…`);
+  try{const p=await imgPrep(files[i]);const d=await api('POST','/fotos',{servicoId:sid,...p});applyRemote([{c:'fotos',id:d.id,d}]);ok++}catch(e){toast('Não foi possível enviar '+(files[i].name||'a foto')+': '+e.message);await new Promise(r=>setTimeout(r,2500))}}
+ render();if(ok)toast(ok===1?'Ficha enviada':ok+' fichas enviadas')}
+$('#fileFicha').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';fichaUpload(f)});
+async function fotoBlob(id){if(FOTOCACHE.has(id))return FOTOCACHE.get(id);const tk=await token();const r=await fetch(CL.cfg.api+'/fotos/'+encodeURIComponent(id),{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw new Error(r.status===404?'Foto não encontrada':'Erro '+r.status);const u=URL.createObjectURL(await r.blob());FOTOCACHE.set(id,u);return u}
+async function fotoVer(id){const f=(DB.fotos||[]).find(x=>x.id===id);if(!f)return;const s=get('servicos',f.servicoId);FORM=null;
+ openDlg('Ficha de campo · '+(s?seq(s):''),`<p class="muted" style="margin-top:0">${f.origem==='campo'?'Enviada pelo técnico (link de campo)':'Enviada por '+esc(f.by||'usuário do laboratório')} em ${new Date(f.em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</p><div class="fview" id="fview">${thumbOk(f.thumb)?`<img src="${f.thumb}" alt="" class="blur">`:''}<span class="muted" id="fmsg">Carregando a foto…</span></div>`,
+  btn('Abrir em tela cheia','fotoFull',id)+btn('Baixar','fotoDl',id,'',IC.dl)+btn('Excluir','fotoDel',id,'neg')+'<button class="btn tr" data-a="close">Fechar</button>',1);
+ try{const u=await fotoBlob(id);const v=$('#fview');if(v)v.innerHTML=`<img src="${u}" alt="Ficha de campo">`}catch(e){const m=$('#fmsg');if(m)m.textContent=navigator.onLine?'Não foi possível carregar a foto: '+e.message:'Sem internet: mostrando só a miniatura.'}}
 
 // ---------------- extrato de sêmen em PDF ----------------
 function semMovs(l){const M=DB.semMov.filter(m=>m.loteId===l.id).map(m=>({data:m.data,q:m.tipo==='E'?Number(m.qtd)||0:-(Number(m.qtd)||0),txt:(m.tipo==='E'?'Entrada':(m.dest||'Saída'))+(m.obs?' · '+m.obs:'')}));
