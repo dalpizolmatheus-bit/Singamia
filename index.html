@@ -232,6 +232,8 @@ details.adm{margin-top:16px}details.adm>summary{cursor:pointer;color:var(--ink2)
 /* dialog */
 .dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.42);display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg[hidden]{display:none}
+.dlg2{z-index:45}.dlg2 .dbox{max-width:520px}
+.dhint{display:block;margin-top:2px}.dhint .neg{color:var(--neg)}.dhint .pos{color:var(--pos)}.dhint .btn{margin-left:6px;padding:4px 10px;min-height:0;font-size:13px}
 .dbox{background:var(--sf);border-radius:12px;box-shadow:0 1rem 3rem rgba(0,0,0,.3);width:100%;max-width:640px;max-height:calc(100vh - 32px);display:flex;flex-direction:column}
 .dbox.wide{max-width:860px}
 .dh{padding:14px 16px;border-bottom:1px solid var(--ln);font-size:16px;font-weight:700}
@@ -303,6 +305,7 @@ details.adm{margin-top:16px}details.adm>summary{cursor:pointer;color:var(--ink2)
 <main id="page"></main>
 <div class="foot" id="foot" hidden></div>
 <div class="dlg" id="dlg" hidden><div class="dbox" id="dbox" role="dialog" aria-modal="true"></div></div>
+<div class="dlg dlg2" id="dlg2" hidden><div class="dbox" id="dbox2" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
 <div id="print"></div>
 <input type="file" id="fileIn" hidden>
@@ -427,7 +430,7 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='1.0.2 · 03/12/2026';
+const APP_VER='1.0.3 · 03/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -774,9 +777,9 @@ const ENT={
  clientes:{col:'clientes',t:'Clientes',n:'cliente',sort:(a,b)=>a.nome.localeCompare(b.nome),fields:()=>[{k:'cod',l:'Código',w:1},{k:'nome',l:'Nome / razão social',req:1,w:3},{k:'fazenda',l:'Fazenda',w:2},{k:'cidade',l:'Cidade / UF',w:2},{k:'doc',l:'CPF / CNPJ',w:2},{k:'telefone',l:'Telefone',w:2},{k:'email',l:'E-mail'}],
   cols:[{h:'Cliente',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc([x.cod?'Cód. '+x.cod:'',x.fazenda].filter(Boolean).join(' · '))}</span>`},{h:'Telefone',f:x=>esc(x.telefone||'—')},{h:'CPF / CNPJ',f:x=>esc(x.doc||'—')},{h:'Doadoras',n:1,f:x=>DB.doadoras.filter(d=>d.clienteId===x.id).length},{h:'Receptoras',n:1,f:x=>DB.receptoras.filter(d=>d.clienteId===x.id).length},{h:'Serviços',n:1,f:x=>DB.servicos.filter(d=>d.clienteId===x.id).length}],
   use:x=>DB.servicos.some(s=>s.clienteId===x.id)||DB.doadoras.some(d=>d.clienteId===x.id)||DB.receptoras.some(d=>d.clienteId===x.id),txt:x=>[x.cod,x.nome,x.fazenda,x.cidade,x.doc,x.telefone,x.email].join(' ')},
- doadoras:{col:'doadoras',t:'Doadoras',n:'doadora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'nome',l:'Nome',req:1,w:2},{k:'rgd',l:'RGD / registro',w:2},{k:'raca',l:'Raça',t:'select',o:racaOpts(),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'cod',l:'Código interno',w:2},{k:'nasc',l:'Nascimento',t:'date',w:2},{k:'situacao',l:'Situação',t:'select',o:[['Ativo','Ativa'],['Inativo','Inativa']],d:'Ativo'}],
-  cols:[{h:'Doadora',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc(x.rgd||'')}</span>`},{h:'Proprietário',f:x=>esc(N.cli(x.clienteId))},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'Aspirações',n:1,f:x=>DB.acas.filter(a=>a.doadoraId===x.id).length},{h:'Viáv./aspir.',n:1,f:x=>{const A=DB.acas.filter(a=>a.doadoraId===x.id);return A.length?nf1(sum(A,viav)/A.length):'—'}},{h:'Blasto',n:1,f:x=>{const A=DB.acas.filter(a=>a.doadoraId===x.id&&a.emb!=null);return pct(sum(A,a=>a.emb),sum(A,cultOf))}},{h:'Situação',f:x=>stt(x.situacao==='Inativo'?['Inativa','non']:['Ativa','pos'])}],
-  use:x=>DB.acas.some(a=>a.doadoraId===x.id),txt:x=>x.nome+' '+(x.rgd||'')+' '+(x.cod||'')},
+ doadoras:{col:'doadoras',t:'Doadoras',n:'doadora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'nome',l:'Nome',req:1,w:2},{k:'rgd',l:'RGD / registro',w:2},{k:'raca',l:'Raça',t:'select',o:racaOpts(),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'cod',l:'Código interno',w:2},{k:'nasc',l:'Nascimento',t:'date',w:2},{k:'copro',l:'Coproprietário(s)',w:2,h:'Opcional. Ex.: sócio da doadora.'},{k:'situacao',l:'Situação',t:'select',o:[['Ativo','Ativa'],['Inativo','Inativa']],d:'Ativo',w:2}],
+  cols:[{h:'Doadora',f:x=>`<b>${esc(x.nome)}</b><span class="sm">${esc([x.rgd,x.cod?'Cód. '+x.cod:''].filter(Boolean).join(' · '))}</span>`},{h:'Proprietário',f:x=>esc(x.clienteId?N.cli(x.clienteId):'Sem proprietário')+(x.copro?`<span class="sm">+ ${esc(x.copro)}</span>`:'')},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'Aspirações',n:1,f:x=>DB.acas.filter(a=>a.doadoraId===x.id).length},{h:'Viáv./aspir.',n:1,f:x=>{const A=DB.acas.filter(a=>a.doadoraId===x.id);return A.length?nf1(sum(A,viav)/A.length):'—'}},{h:'Blasto',n:1,f:x=>{const A=DB.acas.filter(a=>a.doadoraId===x.id&&a.emb!=null);return pct(sum(A,a=>a.emb),sum(A,cultOf))}},{h:'Situação',f:x=>stt(x.situacao==='Inativo'?['Inativa','non']:['Ativa','pos'])}],
+  use:x=>DB.acas.some(a=>a.doadoraId===x.id),txt:x=>x.nome+' '+(x.rgd||'')+' '+(x.cod||'')+' '+(x.copro||'')},
  receptoras:{col:'receptoras',t:'Receptoras',n:'receptora',byCli:1,fields:()=>[{k:'clienteId',l:'Proprietário',t:'select',o:cliOpts(),req:1},{k:'brinco',l:'Brinco / identificação',req:1,w:2},{k:'registro',l:'Registro / rastreabilidade',w:2},{k:'raca',l:'Raça',t:'select',o:racaOpts(),w:2},{k:'categoria',l:'Categoria',t:'select',o:CATS.map(r=>[r,r]),w:2},{k:'localId',l:'Local',t:'select',o:DB.locais.map(l=>[l.id,l.nome])},{k:'obs',l:'Observação',t:'textarea'}],
   cols:[{h:'Receptora',f:x=>`<b>${esc(x.brinco)}</b><span class="sm">${esc(x.categoria||'')}</span>`},{h:'Proprietário',f:x=>esc(N.cli(x.clienteId))},{h:'Raça',f:x=>esc(x.raca||'—')},{h:'TEs',n:1,f:x=>DB.tes.filter(t=>t.receptoraId===x.id).length},{h:'Situação',f:x=>stt(recSt(x))}],
   use:x=>DB.tes.some(t=>t.receptoraId===x.id),txt:x=>x.brinco+' '+(x.registro||'')},
@@ -794,8 +797,8 @@ const ENT={
   use:x=>DB.servicos.some(s=>s.localId===x.id),txt:x=>[x.cod,x.nome,x.abrev,x.cidade,x.telefone].join(' ')}
 };
 Object.keys(ENT).forEach(k=>{VIEWS[k]=()=>{const E=ENT[k],f=S.f.cad,q=f.q.trim().toLowerCase();
- const R=DB[E.col].filter(x=>(!q||E.txt(x).toLowerCase().includes(q))&&(!E.byCli||!f.cli||x.clienteId===f.cli));if(E.sort)R.sort(E.sort);
- return head({title:E.t,filters:fq('cad.q','Pesquisar','Nome, registro, código')+(E.byCli?fsel('cad.cli','Cliente',cliOpts(),'Todos'):'')})+
+ const R=DB[E.col].filter(x=>(!q||E.txt(x).toLowerCase().includes(q))&&(!E.byCli||!f.cli||(f.cli==='_sem'?!x.clienteId:x.clienteId===f.cli)));if(E.sort)R.sort(E.sort);
+ return head({title:E.t,filters:fq('cad.q','Pesquisar','Nome, registro, código')+(E.byCli?fsel('cad.cli','Cliente',[...cliOpts(),...(DB[E.col].some(x=>!x.clienteId)?[['_sem','Sem proprietário']]:[])],'Todos'):'')})+
  `<div class="pc">${card(E.t,R.length,btn('Importar','importMerge','','',IC.up)+btn('Criar','newEnt',k,'em',IC.plus),tbl({rows:R,key:x=>k+':'+x.id,act:'editEnt',cols:E.cols,empty:'Nada cadastrado.'}))}</div>`}});
 
 // ---------------- backup ----------------
@@ -868,17 +871,45 @@ function servForm(s){
    const n={id:uid(),num:Math.max(0,...DB.servicos.map(x=>x.num||0))+1,piv:{},...v};DB.servicos.push(n);save();toast('Serviço '+seq(n)+' criado');S.tab.servico='acas';go('servico-'+n.id);return 'nav'},
   remove:null});
 }
+const normDoa=t=>normTxt(t).replace(/\s*([-/·.])\s*/g,'$1').replace(/\s+/g,' ');
+const lblDoa=d=>d?d.nome+(d.rgd&&normDoa(d.rgd)!==normDoa(d.nome)?' · '+d.rgd:''):'';
+function findDoa(txt,cli){const t=normDoa(txt);if(!t)return {st:'vazio'};const pool=DB.doadoras.filter(d=>(d.clienteId||'')===(cli||''));
+ let m=pool.filter(d=>normDoa(lblDoa(d))===t||normDoa(d.nome)===t);if(!m.length)m=pool.filter(d=>[d.rgd,d.cod].some(v=>v&&normDoa(v)===t));
+ if(!m.length)m=pool.filter(d=>(normDoa(d.nome).match(/^[^ \-/]+/)||[''])[0]===t);
+ if(m.length===1)return {st:'ok',d:m[0]};if(m.length>1)return {st:'multi',m};
+ return {st:'novo',outro:DB.doadoras.find(d=>(d.clienteId||'')!==(cli||'')&&(normDoa(d.nome)===t||normDoa(lblDoa(d))===t))}}
+function doaHint(){const el=$('#doaHint'),inp=$('#ff_doaTxt');if(!el||!inp||!FORM)return;const r=findDoa(inp.value,FORM.cli);
+ el.innerHTML=r.st==='vazio'?'Digite o nome, o número ou o RGD da doadora.':r.st==='ok'?`<b class="pos">✓ Cadastrada</b> · ${esc([r.d.rgd,r.d.raca,r.d.situacao==='Inativo'?'inativa':''].filter(Boolean).join(' · ')||N.cli(r.d.clienteId))}`:
+  r.st==='multi'?`<b class="neg">${r.m.length} doadoras com esse número.</b> Escolha uma da lista.`:
+  `<b class="neg">Doadora não cadastrada</b> para ${esc(N.cli(FORM.cli))}.<button type="button" class="btn em" data-a="qdOpen">Cadastrar agora</button>${r.outro?`<br><span class="muted">Existe “${esc(r.outro.nome)}” em outro proprietário (${esc(r.outro.clienteId?N.cli(r.outro.clienteId):'sem proprietário')}).</span>`:''}`}
+let QD=null;
+function qdOpen(nome,fromSave){if(!FORM)return;const cli=FORM.cli,D=DB.doadoras.filter(d=>d.clienteId===cli);const rc={};D.forEach(d=>{if(d.raca)rc[d.raca]=(rc[d.raca]||0)+1});const raca=Object.entries(rc).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
+ QD={cli,fromSave:!!fromSave};nome=nome??$('#ff_doaTxt')?.value??'';
+ $('#dbox2').innerHTML=`<div class="dh">Cadastrar doadora</div><div class="dc"><div class="strip cri" style="margin-bottom:12px"><span>A doadora <b>${esc(nome||'digitada')}</b> não está cadastrada para <b>${esc(N.cli(cli))}</b>. Cadastre agora sem sair do serviço.</span></div>
+ <div class="fg"><div class="f w2"><label class="fl" for="qd_nome">Nome <i>*</i></label><input class="inp" id="qd_nome" value="${esc(nome)}"></div><div class="f w2"><label class="fl" for="qd_rgd">RGD / registro</label><input class="inp" id="qd_rgd"></div>
+ <div class="f w2"><label class="fl" for="qd_raca">Raça</label>${sel('qd_raca',racaOpts(),raca,'—')}</div><div class="f w2"><label class="fl" for="qd_cat">Categoria</label>${sel('qd_cat',CATS.map(x=>[x,x]),'','—')}</div>
+ <div class="f w2"><label class="fl" for="qd_cod">Código interno</label><input class="inp" id="qd_cod"></div><div class="f w2"><label class="fl">Proprietário</label><input class="inp" value="${esc(N.cli(cli))}" disabled></div></div><div class="err" id="qdErr"></div></div>
+ <div class="df"><button class="btn em" data-a="qdSave">Cadastrar doadora</button><button class="btn tr" data-a="qdClose">Cancelar</button></div>`;
+ $('#dlg2').hidden=false;setTimeout(()=>{const i=$('#qd_rgd');(nome?i:$('#qd_nome'))?.focus()},30)}
+function qdClose(){$('#dlg2').hidden=true;QD=null}
+function qdSave(){if(!QD)return;const g=id=>($('#'+id)?.value||'').trim(),nome=g('qd_nome');if(!nome){$('#qdErr').textContent='Informe o nome da doadora.';return}
+ const ex=findDoa(nome,QD.cli);let d;if(ex.st==='ok')d=ex.d;else{d={id:uid(),clienteId:QD.cli,nome,rgd:g('qd_rgd'),raca:g('qd_raca'),categoria:g('qd_cat'),cod:g('qd_cod'),situacao:'Ativo'};DB.doadoras.push(d);save()}
+ const fs=QD.fromSave;qdClose();const inp=$('#ff_doaTxt');if(inp){inp.value=lblDoa(d);const dl=$('#ff_doaTxt_dl');if(dl&&![...dl.options].some(o=>o.value===inp.value))dl.insertAdjacentHTML('beforeend',`<option value="${esc(inp.value)}">`);doaHint()}
+ $('#ferr')&&($('#ferr').textContent='');toast(ex.st==='ok'?'Doadora já estava cadastrada':'Doadora cadastrada');if(fs)setTimeout(()=>submitForm(),50)}
 function acasForm(sid,a){
- const s=get('servicos',sid);
- openForm({title:a?'Editar acasalamento':'Adicionar doadora',data:a||{doses:1},wide:1,fields:[
-  {k:'doadoraId',l:'Doadora',t:'select',o:DB.doadoras.filter(d=>d.situacao!=='Inativo'&&(d.clienteId===s.clienteId||(a&&d.id===a.doadoraId))).map(d=>[d.id,d.nome+(d.rgd?' · '+d.rgd:'')]),req:1,w:2},
+ const s=get('servicos',sid);const DS=DB.doadoras.filter(d=>d.situacao!=='Inativo'&&d.clienteId===s.clienteId);
+ openForm({title:a?'Editar acasalamento':'Adicionar doadora',cli:s.clienteId,data:a?{...a,doaTxt:lblDoa(get('doadoras',a.doadoraId))}:{doses:1},wide:1,fields:[
+  {k:'doaTxt',l:'Doadora',req:1,w:2,list:DS.map(lblDoa).sort((x,y)=>x.localeCompare(y,'pt-BR',{numeric:true})),h:'<span class="dhint" id="doaHint">Digite o nome, o número ou o RGD da doadora.</span>'},
   {k:'semenId',l:'Touro · partida (saldo)',t:'select',o:DB.semen.map(l=>[l.id,semLbl(l)+' ('+nf1(semSaldo(l))+')']),req:1,w:2},
   {sec:'Classificação dos oócitos'},{k:'g1',l:'G1',t:'number',w:1},{k:'g2',l:'G2',t:'number',w:1},{k:'g3',l:'G3',t:'number',w:1},{k:'sc',l:'Desnudo (S/C)',t:'number',w:1},{k:'deg',l:'Degenerados',t:'number',w:1},
   {k:'doses',l:'Doses de sêmen',t:'number',w:1},{k:'obs',l:'Observação',t:'text',w:2}],
   note:'Viáveis = G1 + G2 + G3. Cultivados = G1 + G2 + G3 + desnudo (calculado sozinho; ajuste na aba Cultivo se precisar). Total = cultivados + degenerados.',
-  save:v=>{['g1','g2','g3','sc','deg'].forEach(k=>v[k]=v[k]||0);const vi=v.g1+v.g2+v.g3;if(!vi&&!(v.sc||v.deg))return 'Informe a contagem de oócitos.';
+  save:v=>{const fd=findDoa(v.doaTxt,s.clienteId);if(fd.st==='multi')return 'Há mais de uma doadora com “'+v.doaTxt+'”. Escolha uma da lista.';
+   if(fd.st!=='ok'){qdOpen(v.doaTxt,true);return 'A doadora “'+v.doaTxt+'” não está cadastrada. Cadastre na janela aberta.'}
+   v.doadoraId=fd.d.id;delete v.doaTxt;
+   ['g1','g2','g3','sc','deg'].forEach(k=>v[k]=v[k]||0);const vi=v.g1+v.g2+v.g3;if(!vi&&!(v.sc||v.deg))return 'Informe a contagem de oócitos.';
    if(DB.acas.some(x=>x!==a&&x.servicoId===sid&&x.doadoraId===v.doadoraId))return 'Esta doadora já está neste serviço.';
-   if(a){const nc=cultOf(Object.assign({},a,v));if(a.cliv!=null&&a.cliv>nc)return 'Clivados já lançados ('+a.cliv+') maiores que os cultivados ('+nc+'). Ajuste a clivagem antes.';Object.assign(a,v)}else DB.acas.push({id:uid(),servicoId:sid,ordem:acasOf(sid).length+1,cliv:null,emb:null,desc:0,naoEnv:0,...v});save();toast(a?'Acasalamento atualizado':'Doadora adicionada')}});
+   if(a){const nc=cultOf(Object.assign({},a,v));if(a.cliv!=null&&a.cliv>nc)return 'Clivados já lançados ('+a.cliv+') maiores que os cultivados ('+nc+'). Ajuste a clivagem antes.';Object.assign(a,v)}else DB.acas.push({id:uid(),servicoId:sid,ordem:acasOf(sid).length+1,cliv:null,emb:null,desc:0,naoEnv:0,...v});save();toast(a?'Acasalamento atualizado':'Doadora adicionada')}});doaHint();
 }
 function pivForm(s){const p=s.piv||{};const tec=eqOpts('Técnico de laboratório');const ks=['miv','fiv','civ','d3','d6','d7'];
  openForm({title:'Etapas PIV · '+seq(s),data:Object.assign({},p,...ks.map(k=>({[k+'Data']:etapa(s,k)}))),wide:1,fields:[{sec:'Datas das etapas'},...[['miv','MIV'],['fiv','FIV'],['civ','CIV'],['d3','D3 · clivagem'],['d6','D6'],['d7','D7 · blastocisto / TE']].map(([k,l])=>({k:k+'Data',l,t:'date',w:2})),{sec:'Técnico por etapa'},...[['miv','MIV'],['fiv','FIV'],['civ','CIV'],['d3','D3'],['d6','D6'],['d7','D7 / envase']].map(([k,l])=>({k:k+'Tec',l,t:'select',o:tec,w:2})),
@@ -962,6 +993,7 @@ const ACT={
  newServ:()=>{if(!DB.clientes.length){toast('Cadastre um cliente primeiro');go('clientes');return}servForm(null)},openServ:id=>{S.tab.servico='acas';go('servico-'+id)},goServ:id=>{closeDlg();S.tab.servico='te';go('servico-'+id)},
  editServ:id=>servForm(get('servicos',id)),
  delServ:id=>{const A=acasOf(id);if(A.some(a=>teFresh(a.id)||congQ(a.id))){toast('Serviço com embriões transferidos ou congelados não pode ser excluído');return}confirmDlg('Excluir o serviço e seus acasalamentos?',()=>{DB.acas=DB.acas.filter(a=>a.servicoId!==id);DB.servicos=DB.servicos.filter(s=>s.id!==id);save();toast('Serviço excluído');history.length>1?history.back():go('serv')},'Excluir','neg')},
+ qdOpen:()=>qdOpen(),qdSave:()=>qdSave(),qdClose:()=>qdClose(),
  newAcas:id=>{if(!DB.semen.length){toast('Cadastre o sêmen primeiro');go('sem');return}acasForm(id,null)},editAcas:id=>{const a=get('acas',id);acasForm(a.servicoId,a)},
  delAcas:id=>{const a=get('acas',id);if(teFresh(id)||congQ(id)){toast('Acasalamento com embriões destinados não pode ser excluído');return}confirmDlg('Excluir o acasalamento de '+esc(N.doaN(a.doadoraId))+'?',()=>{DB.acas=DB.acas.filter(x=>x!==a);save()},'Excluir','neg')},
  editPiv:id=>pivForm(get('servicos',id)),congelar:id=>congForm(id),newEst:()=>estForm(),
@@ -1250,19 +1282,22 @@ function mergeImport(d){const MAP={},res={},order=['clientes','centrais','equipe
   x=remapRefs(x,MAP);let cur=x.id&&DB[c].find(y=>y.id===x.id);
   if(!cur&&x.cod)cur=DB[c].find(y=>y.cod&&String(y.cod)===String(x.cod));
   if(!cur&&x.nome&&['clientes','centrais','locais','touros','equipe'].includes(c))cur=DB[c].find(y=>normTxt(y.nome)===normTxt(x.nome));
+  if(!cur&&x.nome&&c==='doadoras')cur=DB[c].find(y=>normDoa(y.nome)===normDoa(x.nome)&&(y.clienteId||'')===(x.clienteId||''));
   if(cur){if(x.id&&cur.id!==x.id)(MAP[c]=MAP[c]||{})[x.id]=cur.id;Object.entries(x).forEach(([k,v])=>{if(k!=='id'&&v!==''&&v!=null)cur[k]=v});up++}else{DB[c].push({...x,id:x.id||uid()});nw++}});res[c]={nw,up}});
  const nm=CNAME;
  const parts=Object.entries(res).filter(([c])=>c!=='semMov').map(([c,r])=>pl(r.nw+r.up,(nm[c]||[c,c])[0],(nm[c]||[c,c])[1])+(r.up?' ('+r.nw+' novos, '+r.up+' atualizados)':''));
  return {res,txt:parts.length?'Importado: '+parts.join(', '):'Nenhum cadastro encontrado no arquivo'}}
 // ---------------- eventos ----------------
 document.addEventListener('click',e=>{
+ if(e.target.id==='dlg2'){qdClose();return}
  if(e.target.id==='dlg'){closeDlg();return}
  if(!e.target.closest('#pop')&&!e.target.closest('[data-a="menu"]'))$('#pop').hidden=true;
  const b=e.target.closest('[data-a]');if(!b)return;
  if(b.tagName==='TR'&&e.target.closest('input,select,textarea,button,.cb'))return;
  const f=ACT[b.dataset.a];if(f){e.preventDefault();f(b.dataset.id,b,e)}});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(!$('#dlg').hidden)closeDlg();$('#pop').hidden=true}
+ if(e.key==='Escape'){if(!$('#dlg2').hidden){qdClose();return}if(!$('#dlg').hidden)closeDlg();$('#pop').hidden=true}
+ if(e.key==='Enter'&&e.target.closest&&e.target.closest('#dlg2')&&e.target.tagName==='INPUT'){e.preventDefault();qdSave();return}
  if(e.key==='Enter'&&e.target.tagName==='TR'&&e.target.dataset.a){ACT[e.target.dataset.a]?.(e.target.dataset.id)}
  if(e.key==='Enter'&&e.target.closest('#frm')&&e.target.tagName!=='TEXTAREA'){e.preventDefault();submitForm()}
  if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.edit){e.preventDefault();e.target.blur()}
@@ -1276,7 +1311,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.piv){const [sid,k]=t.dataset.piv.split(':');const sv=get('servicos',sid);if(!sv)return;sv.piv=sv.piv||{};const base=k.replace('Data','');sv.piv[k]=t.value&&t.value!==addD(sv.data,OFFS[base])?t.value:'';save();render();toast('Data do '+base.toUpperCase()+' atualizada');return}
  if(t.closest('.mlist')){updM(t.closest('.mlist').id);return}
  if(FORM&&t.id&&t.id.startsWith('ff_'))refreshDeps(t.id.slice(3));});
-document.addEventListener('input',e=>{const t=e.target;
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='ff_doaTxt')doaHint();
  if(t.dataset.f&&t.type==='search'){const [p,k]=t.dataset.f.split('.');S.f[p][k]=t.value;render();return}
  if(t.dataset.mfilter){const q=t.value.toLowerCase();document.querySelectorAll('#'+t.dataset.mfilter+' label').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none');return}
  if(t.dataset.edit){liveRow(t)}});
