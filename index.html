@@ -10,11 +10,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-/* VOICE: sistema corporativo SAP Fiori (tema Horizon) — calmo, denso, previsível.
-   IDEA: launchpad de tiles → list report com filtros → object page com abas e rodapé de ações.
-   PICTURE: tiles KPI no launchpad; nos apps, a própria tabela/objeto é a figura.
-   COLOUR and TYPE: superfície branca sobre #f5f6f7, azul de marca #0070f2, cores semânticas Fiori; fonte 72 (SAP) com fallback Segoe UI/Arial.
-   LAYOUT: shell bar fixa 52px, cabeçalho de página branco, conteúdo em cartões; tabelas viram listas empilhadas no celular. */
+/* Lab FIV · interface no padrão SAP Fiori (Horizon) */
 :root{color-scheme:light;
 --bg:light-dark(#f5f6f7,#12171c);--sf:light-dark(#ffffff,#1d232a);--sf2:light-dark(#f5f6f7,#232a31);--hov:light-dark(#eaecee,#2a323a);
 --ink:light-dark(#1d2d3e,#eaecee);--ink2:light-dark(#556b82,#a9b4be);--ln:light-dark(#e5e5e5,#34404b);--fld:light-dark(#556b82,#8396a8);--fldb:light-dark(#bcc3ca,#5b6b79);
@@ -166,6 +162,22 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
 .mini b{color:var(--ink);font-variant-numeric:tabular-nums}
 @media(max-width:600px){.tiles{gap:10px}.tile{width:calc(50% - 5px);height:150px;padding:12px}.tile.wide{width:100%;height:auto;min-height:150px}.tile .kv{font-size:28px}.tile h3{font-size:14px}}
 .welcome{padding:22px var(--px) 4px}
+body.gated .shell .sbtn{display:none}
+.gate{min-height:calc(100dvh - 52px);display:flex;align-items:center;justify-content:center;padding:24px 16px;background:radial-gradient(90% 60% at 50% 0%,rgba(0,112,242,.07),transparent 70%)}
+.gcard{width:100%;max-width:420px;background:var(--sf);border-radius:20px;box-shadow:var(--sh);padding:34px 28px 26px;text-align:center}
+.glogo{display:flex;justify-content:center;margin-bottom:14px}.glogo img{max-height:88px;max-width:260px;mix-blend-mode:multiply}.glogo svg{width:60px;height:60px}
+.gcard h1{margin:4px 0 4px;font-size:22px;line-height:1.25}
+.gcard h2{margin:24px 0 0;font-size:16px;text-align:left}
+.gcard .lform{text-align:left;margin-top:10px;max-width:none;padding:0}
+.gcard .lform .btn.em{flex:1;justify-content:center}
+.gfoot{font-size:12px;color:var(--ink2);margin:18px 0 0;line-height:1.45}
+details.adm{margin-top:16px}details.adm>summary{cursor:pointer;color:var(--ink2);font-size:14px;padding:8px 2px;list-style-position:inside}
+.setup{margin-top:16px}.setup .tbar{padding-top:10px;padding-bottom:2px;min-height:0}
+.sbar{height:4px;margin:4px 16px 6px;background:var(--sf2);border-radius:4px;overflow:hidden}.sbar i{display:block;height:100%;background:var(--pos)}
+.srow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--ln)}.srow>div{flex:1;min-width:0}.srow b{display:block;font-size:14px}.srow small{color:var(--ink2);font-size:12.5px}
+.sck{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--fldb);display:flex;align-items:center;justify-content:center}
+.srow.done .sck{background:var(--pos);border-color:var(--pos)}.sck svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.srow.done b{color:var(--ink2);font-weight:600}
 .hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:32px;margin:16px 0 0;padding:26px 32px 26px 38px;background:var(--sf);border-radius:20px;box-shadow:var(--sh);
  background-image:radial-gradient(120% 140% at 100% 0%,color-mix(in srgb,var(--brand) 13%,transparent) 0%,transparent 55%)}
 .hero::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--brand)}
@@ -285,7 +297,7 @@ textarea.inp{height:auto;min-height:72px;padding:8px 10px}
   <div class="sp"></div>
   <button class="sbtn cbtn" id="cloudBtn" data-a="go" data-id="nuvem" aria-label="Conexão com a AWS"><svg class="i" viewBox="0 0 16 16"><path d="M4.6 12.5h7a2.9 2.9 0 0 0 .5-5.7A4.1 4.1 0 0 0 4.2 6a3.3 3.3 0 0 0 .4 6.5z"/></svg><span class="cdot" id="cdot" hidden></span><span class="ctxt" id="ctxt"></span></button>
   <button class="sbtn" data-a="go" data-id="diag" aria-label="Diagnósticos pendentes"><svg class="i" viewBox="0 0 16 16"><path d="M4 11V7a4 4 0 0 1 8 0v4l1.5 1.5h-11zM6.5 14h3"/></svg><span class="badge" id="bell" hidden></span></button>
-  <button class="sbtn" data-a="menu" aria-label="Menu do usuário"><span class="av">LF</span></button>
+  <button class="sbtn" data-a="menu" aria-label="Menu do usuário"><span class="av" id="avatar">LF</span></button>
 </header>
 <div class="pop" id="pop" hidden></div>
 <main id="page"></main>
@@ -356,7 +368,7 @@ const centralOpts=()=>[...new Set([...DB.centrais.map(c=>c.nome),...DB.touros.ma
 const racaOpts=()=>[...new Set([...RACAS,...['touros','doadoras','receptoras'].flatMap(c=>DB[c].map(x=>x.raca).filter(Boolean))])].sort((a,b)=>a.localeCompare(b)).map(r=>[r,r]);
 const CATS=['Novilha','Primípara','Multípara','Vaca'];
 const FUNC=['Veterinário OPU','Técnico de laboratório','Responsável TE'];
-function cfg0(){return {lab:'Lab FIV',d30:23,d60:53,precos:{opu:900,km:0,embriao:110,descarte:0,dt:0,vt:0,prenhez:420}}}
+function cfg0(){return {lab:'Lab FIV',d30:23,d60:53,precos:{opu:0,km:0,embriao:0,descarte:0,dt:0,vt:0,prenhez:0,congModo:'taxa'}}}
 function empty(){return {clientes:[],centrais:[],equipe:[],locais:[],touros:[],doadoras:[],receptoras:[],semen:[],semMov:[],servicos:[],acas:[],estoque:[],tes:[],protocolos:[],config:cfg0(),meta:{}}}
 let DB=empty();
 function load(){try{const r=localStorage.getItem(KEY);if(r){DB=Object.assign(empty(),JSON.parse(r));DB.config=Object.assign(cfg0(),DB.config);return true}}catch(e){}return false}
@@ -374,6 +386,9 @@ function snapNow(){SNAP=recs()}
 function track(){if(!CL.cfg)return;const now=recs(),u=Date.now();now.forEach((v,k)=>{if(SNAP.get(k)!==v){const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u}}});SNAP.forEach((v,k)=>{if(!now.has(k)){const [c,id]=skey(k);CL.out[k]={c,id,del:true,u}}});SNAP=now;LS.set('labfiv.outbox',CL.out)}
 const pend=()=>Object.keys(CL.out).length;
 const linked=()=>!!(CL.cfg&&LS.get('labfiv.linked',false));
+const gated=()=>!!(CL.cfg&&!CL.auth&&!linked());
+function initials(){const e=CL.auth?.email||'';if(e){const p=e.split('@')[0].split(/[._\-+]/).filter(Boolean);return ((p.length>1?p[0][0]+p[1][0]:p[0].slice(0,2))||'?').toUpperCase()}
+ const n=(EMP().razao||DB.config.lab||'Lab FIV').replace(/[^A-Za-zÀ-ú ]/g,' ').split(/\s+/).filter(w=>w.length>2);return ((n[0]?.[0]||'L')+(n[1]?.[0]||'F')).toUpperCase()}
 const COGMSG={NotAuthorizedException:'E-mail ou senha incorretos.',UserNotFoundException:'E-mail ou senha incorretos.',InvalidPasswordException:'A senha precisa ter pelo menos 8 caracteres, com pelo menos um número.',InvalidParameterException:'Confira os dados informados.',CodeMismatchException:'Código incorreto.',ExpiredCodeException:'Código expirado. Peça outro.',LimitExceededException:'Muitas tentativas. Aguarde alguns minutos.',TooManyRequestsException:'Muitas tentativas. Aguarde alguns minutos.',PasswordResetRequiredException:'É preciso redefinir a senha. Use “Esqueci a senha”.',ResourceNotFoundException:'Código de conexão não confere com a AWS.'};
 async function cog(target,body){let r;try{r=await fetch(CL.cfg.idp||`https://cognito-idp.${CL.cfg.region}.amazonaws.com/`,{method:'POST',headers:{'Content-Type':'application/x-amz-json-1.1','X-Amz-Target':'AWSCognitoIdentityProviderService.'+target},body:JSON.stringify(body)})}catch(e){throw Object.assign(new Error('Sem conexão com a AWS.'),{net:1})}
  const j=await r.json().catch(()=>({}));if(!r.ok){const code=String(j.__type||'').split('#').pop();throw Object.assign(new Error(COGMSG[code]||j.message||'Erro '+r.status),{code})}return j}
@@ -407,12 +422,12 @@ function cloudUI(){const b=$('#cdot');if(!b)return;if(!CL.cfg){b.className='cdot
  if(!CL.auth&&CL.st!=='login')CL.st='login';const [t,c]=CST[CL.st]||CST[''];b.hidden=false;b.className='cdot '+c+(CL.st==='sync'?' spin':'');const n=pend();$('#cloudBtn').title=t+(n?' ('+n+')':'');$('#ctxt').textContent=n&&CL.st!=='sync'?n+' a enviar':t}
 function connect(code){let c;try{c=JSON.parse(String(code).trim())}catch(e){return 'Código inválido. Copie o texto inteiro da aba Saídas, do { até o }.'}
  if(!c.api||!c.pool||!c.client||!c.region)return 'Código incompleto: faltam api, pool, client ou region.';
- CL.cfg={api:String(c.api).replace(/\/$/,''),pool:c.pool,client:c.client,region:c.region,...(c.idp?{idp:c.idp}:{})};LS.set('labfiv.cloud',CL.cfg);CL.ui={mode:'login',email:'',session:'',msg:''};return null}
+ CL.cfg={api:String(c.api).replace(/\/$/,''),pool:c.pool,client:c.client,region:c.region,...(c.idp&&/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(c.idp)?{idp:c.idp}:{})};LS.set('labfiv.cloud',CL.cfg);CL.ui={mode:'login',email:'',session:'',msg:''};return null}
 async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='14 · 03/12/2026';
+const APP_VER='1.0 · 03/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -513,13 +528,13 @@ const tabsH=(items,cur,a)=>`<div class="itb" role="tablist">${items.map(([k,l,c]
 const segH=(items,cur,a)=>`<div class="seg">${items.map(([k,l])=>`<button class="${cur===k?'on':''}" data-a="${a}" data-id="${k}">${l}</button>`).join('')}</div>`;
 
 // ---------------- roteamento ----------------
-const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',centrais:'Centrais',bkp:'Backup e configurações',nuvem:'Conexão com a AWS'};
+const TITLES={home:'Página inicial',dash:'Dashboard',serv:'Serviços (OPU/FIV)',servico:'Serviço',te:'Transferências',diag:'Diagnósticos',prot:'Protocolos',emb:'Estoque de embriões',sem:'Estoque de sêmen',fat:'Faturamento',rel:'Relatórios',clientes:'Clientes',doadoras:'Doadoras',receptoras:'Receptoras',touros:'Touros',equipe:'Equipe',locais:'Locais',centrais:'Centrais',bkp:'Configurações',nuvem:'Sincronização'};
 function route(){const h=decodeURIComponent(location.hash.slice(1))||'home';const i=h.indexOf('-');S.page=i<0?h:h.slice(0,i);S.pid=i<0?'':h.slice(i+1);if(!TITLES[S.page]){S.page='home'}if(CL.cfg&&!linked())S.page='nuvem';S.dirty=false;$('#foot').hidden=true;render();window.scrollTo(0,0)}
 function go(h){if(location.hash.slice(1)===h)route();else location.hash=h}
 function render(){
  const ae=document.activeElement,aid=ae&&ae.id,cs=ae&&ae.selectionStart;
  $('#labName').textContent=DB.config.lab||'Lab FIV';{const im=$('#coLogo'),ok=logoOk();if(ok&&im.getAttribute('src')!==DB.config.logo)im.src=DB.config.logo;im.hidden=!ok;$('#appLogo').style.display=ok?'none':''}
- $('#appTitle').textContent=TITLES[S.page];
+ $('#appTitle').textContent=TITLES[S.page];$('#avatar').textContent=initials();document.body.classList.toggle('gated',gated());
  $('#backBtn').hidden=S.page==='home';
  const pdn=pendDiag();$('#bell').hidden=!pdn;$('#bell').textContent=pdn;
  const v=VIEWS[S.page]||VIEWS.home;
@@ -528,6 +543,12 @@ function render(){
 }
 
 // ---------------- launchpad ----------------
+function setupCard(){if(LS.get('labfiv.setupHide',false))return '';const P=DB.config.precos||{};
+ const st=[['Dados da empresa e logotipo','Saem na fatura e no topo do app',!!(EMP().razao&&logoOk()),'go','bkp'],['Tabela de preços','Taxa de serviço, embrião, km, descarte e prenhez',['opu','embriao','prenhez'].some(k=>Number(P[k])>0),'precos',''],
+  ['Equipe','Veterinários, técnicos e responsáveis pela TE',DB.equipe.length>0,'go','equipe'],['Cadastros','Clientes, touros, locais e centrais',DB.clientes.length>0&&DB.touros.length>0,'go','clientes']];
+ const ok=st.filter(x=>x[2]).length;if(ok===st.length)return '';
+ return `<section class="card setup"><div class="tbar"><h2>Primeiros passos <em>${ok}/${st.length}</em></h2>${btn('Ocultar','setupHide','','tr')}</div><div class="sbar"><i style="width:${ok/st.length*100}%"></i></div>
+ ${st.map(([t,d,done,a,id])=>`<div class="srow${done?' done':''}"><span class="sck">${done?'<svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg>':''}</span><div><b>${t}</b><small>${d}</small></div>${done?'<span class="st pos">Feito</span>':btn('Abrir',a,id)}</div>`).join('')}</section>`}
 function hero(nServ){const E=EMP(),nome=E.razao||DB.config.lab||'Lab FIV',h=new Date().getHours();
  const sd=(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+' · '+new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}).replace(/^./,c=>c.toUpperCase());
  const info=[E.mapa?'Registro MAPA '+E.mapa:'',E.cnpj?'CNPJ '+E.cnpj:'',E.cidade].filter(Boolean);
@@ -545,8 +566,8 @@ VIEWS.home=()=>{
  const recL=DB.receptoras.filter(recLivre).length;
  const funnel=[['Viáveis',vi,vi],['Cultivados',cult,vi],['Embriões D7',emb,vi]];
  const mx=Math.max(vi,1);
- return `${DB.meta?.exemplo?`<div style="padding:16px var(--px) 0"><div class="strip"><span>Você está vendo dados de exemplo. Explore à vontade; nada aqui é real.</span><span class="sp"></span><button class="btn" data-a="wipe">Limpar e começar</button></div></div>`:''}
- <div class="lp">${hero(Sv.length)}
+ return `
+ <div class="lp">${hero(Sv.length)}${setupCard()}
  <h2>Visão geral ${YR}</h2><div class="tiles">
   ${tile({t:'Produção de embriões',s:'Oócitos viáveis → D7',h:'dash',wide:1,mini:funnel.map(([l,v])=>`<div class="mr"><span>${l}</span><span class="mb"><i style="width:${(v/mx*100).toFixed(1)}%"></i></span><b>${nf(v)}</b></div>`).join('')+`<div class="mr"><span>Blastocistos</span><span></span><b>${pct(emb,cult)}</b></div>`})}
   ${tile({t:'Taxa de blastocisto',s:'Embriões / cultivados',v:cult?Math.round(emb/cult*100):'—',u:'%',c:'inf',f:nf(emb)+' embriões',h:'dash'})}
@@ -720,10 +741,10 @@ VIEWS.sem=()=>{
 VIEWS.fat=()=>{
  const f=S.f.fat;const R=DB.servicos.filter(s=>(f.mode==='a'?!s.faturado&&servStats(s).n:!!s.faturado)&&(!f.cli||s.clienteId===f.cli)).sort((a,b)=>a.data.localeCompare(b.data));
  const tot=sum(R,s=>valor(s).v);const n=S.sel.fat.size;const P=DB.config.precos||{};
- const semPreco=['km','descarte','dt','vt'].some(k=>!Number(P[k]));
+ const semPreco=!['opu','embriao','prenhez'].some(k=>Number(P[k]));
  return head({title:'Faturamento',sub:'Toque em um serviço para ver a cobrança detalhada e gerar a fatura em PDF.',filters:`<label>Situação${segH([['a','A faturar'],['f','Faturado']],f.mode,'fatMode')}</label>`+fsel('fat.cli','Cliente',cliOpts(),'Todos'),
   facets:[['Serviços',R.length],['Valor total',brl(tot)]]})+
- `<div class="pc">${!logoOk()||!EMP().razao?`<div class="strip"><span>Cadastre o logotipo e os dados da empresa para eles saírem na fatura em PDF.</span><span class="sp"></span>${btn('Empresa e logotipo','go','bkp','',IC.gear)}</div>`:''}${semPreco?`<div class="strip cri"><span>A tabela de preços ainda tem valores zerados (km, descarte, DT ou vitrificação).</span><span class="sp"></span>${btn('Tabela de preços','precos','','',IC.gear)}</div>`:''}${card(f.mode==='a'?'Serviços a faturar':'Serviços faturados',R.length,`<span class="muted">${n?n+' selecionado(s)':''}</span>`+btn('Tabela de preços','precos','','',IC.gear)+(f.mode==='a'?btn('Faturar selecionados','fatSel','','em'):btn('Estornar selecionados','unfatSel','','neg')),
+ `<div class="pc">${!logoOk()||!EMP().razao?`<div class="strip"><span>Cadastre o logotipo e os dados da empresa para eles saírem na fatura em PDF.</span><span class="sp"></span>${btn('Empresa e logotipo','go','bkp','',IC.gear)}</div>`:''}${semPreco?`<div class="strip cri"><span>A tabela de preços ainda não foi preenchida. Sem ela, os valores saem zerados.</span><span class="sp"></span>${btn('Tabela de preços','precos','','',IC.gear)}</div>`:''}${card(f.mode==='a'?'Serviços a faturar':'Serviços faturados',R.length,`<span class="muted">${n?n+' selecionado(s)':''}</span>`+btn('Tabela de preços','precos','','',IC.gear)+(f.mode==='a'?btn('Faturar selecionados','fatSel','','em'):btn('Estornar selecionados','unfatSel','','neg')),
   tbl({rows:R,key:s=>s.id,selName:'fat',act:'fatDet',cols:[{h:'Serviço',f:s=>`<b>${seq(s)}</b><span class="sm">${br(s.data)}</span>`},{h:'Cliente',f:s=>esc(N.cli(s.clienteId))},{h:'Modalidade',f:s=>esc(s.modalidade||'Embrião')},{h:'Embriões',n:1,f:s=>{const st=servStats(s);return st.embOk?nf(st.emb):'—'}},{h:'KM',n:1,f:s=>s.km?nf1(s.km):'—'},{h:'Valor',n:1,f:s=>`<b>${brl(valor(s).v)}</b>`},{h:'Situação',f:s=>s.faturado?stt([(s.fat?.num?'Cobrança '+s.fat.num+' · ':'Faturado ')+br(s.faturado),'pos']):(servStats(s).embOk?stt(['Pronto','inf']):stt(['Parcial','cri']))}],empty:'Nada aqui.'}))}</div>`;
 };
 
@@ -778,10 +799,10 @@ Object.keys(ENT).forEach(k=>{VIEWS[k]=()=>{const E=ENT[k],f=S.f.cad,q=f.q.trim()
  `<div class="pc">${card(E.t,R.length,btn('Importar','importMerge','','',IC.up)+btn('Criar','newEnt',k,'em',IC.plus),tbl({rows:R,key:x=>k+':'+x.id,act:'editEnt',cols:E.cols,empty:'Nada cadastrado.'}))}</div>`}});
 
 // ---------------- backup ----------------
-VIEWS.bkp=()=>head({title:'Backup e configurações'})+`<div class="pc">
- ${card('Configurações',null,btn('Editar','editCfg','','',IC.edit),`<div class="form">${[['Nome do laboratório',DB.config.lab],['Diagnóstico P30 após a TE',DB.config.d30+' dias'],['Diagnóstico P60 após a TE',DB.config.d60+' dias'],['Taxa de serviço (OPU)',brl(DB.config.precos.opu)],['Preço por km',brl(DB.config.precos.km)],['Preço por embrião',brl(DB.config.precos.embriao)],['Embrião descartado',brl(DB.config.precos.descarte)],['Congelamento DT',brl(DB.config.precos.dt)],['Vitrificação',brl(DB.config.precos.vt)],['Embrião congelado',DB.config.precos.congModo==='proprio'?'Só o valor do congelado':'Embrião + congelamento'],['Preço por prenhez',brl(DB.config.precos.prenhez)]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`)}
- ${card('Empresa e logotipo',null,btn('Editar dados','editEmp','','',IC.edit),`<div class="lgprev">${logoOk()?`<img src="${DB.config.logo}" alt="Logotipo">`:'<span class="muted">Sem logotipo. Envie um PNG, JPG ou SVG.</span>'}</div><div class="form">${[['Razão social',EMP().razao||DB.config.lab],['CNPJ',EMP().cnpj],['Registro MAPA',EMP().mapa],['Endereço',EMP().endereco],['Cidade / UF',EMP().cidade],['Telefone',EMP().telefone],['E-mail',EMP().email]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v||'—')}</b></div>`).join('')}<div><span>Cor da fatura</span><b><i class="swatch" style="background:${esc(corRel())}"></i>${esc(corRel())}</b></div></div><div class="tbar" style="padding-top:0">${btn(logoOk()?'Trocar logotipo':'Enviar logotipo','pickLogo','','em',IC.up)}${logoOk()?btn('Remover logotipo','rmLogo','','neg'):''}</div><p class="muted" style="margin:0 12px 12px;font-size:12px">O logotipo aparece no topo do app e nas faturas em PDF. Ele vai junto na sincronização com a AWS.</p>`)}
- ${card('Dados deste aparelho',null,'',`<div class="form"><div><span>Versão do app</span><b>${APP_VER}</b></div><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar backup','import','','',IC.up)}${btn('Importar cadastros','importMerge','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}${btn('Carregar dados de exemplo','sample','','tr')}${btn('Apagar tudo','wipe','','neg')}</div>`)}
+VIEWS.bkp=()=>head({title:'Configurações',sub:'Dados da empresa, preços, parâmetros e backup.'})+`<div class="pc">
+ ${card('Empresa e logotipo',null,btn('Editar dados','editEmp','','',IC.edit),`<div class="lgprev">${logoOk()?`<img src="${DB.config.logo}" alt="Logotipo">`:'<span class="muted">Sem logotipo. Envie um PNG, JPG ou SVG.</span>'}</div><div class="form">${[['Razão social',EMP().razao||DB.config.lab],['CNPJ',EMP().cnpj],['Registro MAPA',EMP().mapa],['Endereço',EMP().endereco],['Cidade / UF',EMP().cidade],['Telefone',EMP().telefone],['E-mail',EMP().email]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v||'—')}</b></div>`).join('')}<div><span>Cor da fatura</span><b><i class="swatch" style="background:${esc(corRel())}"></i>${esc(corRel())}</b></div></div><div class="tbar" style="padding-top:0">${btn(logoOk()?'Trocar logotipo':'Enviar logotipo','pickLogo','','em',IC.up)}${logoOk()?btn('Remover logotipo','rmLogo','','neg'):''}</div><p class="muted" style="margin:0 16px 14px;font-size:12px">O logotipo aparece no topo do app e nas faturas em PDF. Ele vai junto na sincronização com a AWS.</p>`)}
+ ${card('Parâmetros e preços',null,btn('Tabela de preços','precos','','',IC.copy)+btn('Editar parâmetros','editCfg','','',IC.edit),`<div class="form">${[['Nome do laboratório',DB.config.lab],['Diagnóstico P30 após a TE',DB.config.d30+' dias'],['Diagnóstico P60 após a TE',DB.config.d60+' dias'],['Taxa de serviço (OPU)',brl(DB.config.precos.opu)],['Preço por km',brl(DB.config.precos.km)],['Preço por embrião',brl(DB.config.precos.embriao)],['Embrião descartado',brl(DB.config.precos.descarte)],['Congelamento DT',brl(DB.config.precos.dt)],['Vitrificação',brl(DB.config.precos.vt)],['Embrião congelado',DB.config.precos.congModo==='proprio'?'Só o valor do congelado':'Embrião + congelamento'],['Preço por prenhez',brl(DB.config.precos.prenhez)]].map(([l,v])=>`<div><span>${l}</span><b>${esc(v)}</b></div>`).join('')}</div>`)}
+ ${card('Dados e backup',null,'',`<div class="form"><div><span>Versão do app</span><b>${APP_VER}</b></div><div><span>Serviços</span><b>${DB.servicos.length}</b></div><div><span>Transferências</span><b>${DB.tes.length}</b></div><div><span>Animais</span><b>${DB.doadoras.length+DB.receptoras.length}</b></div><div><span>Clientes</span><b>${DB.clientes.length}</b></div></div><div class="tbar" style="padding-top:0">${btn('Exportar backup','export','','em',IC.dl)}${btn('Importar cadastros','importMerge','','',IC.up)}${btn('Exportar TEs (CSV)','csvTE','','',IC.copy)}</div><details class="adm" style="margin:0 16px 14px"><summary>Ações avançadas</summary><p class="muted" style="margin:8px 0">Restaurar um backup substitui todos os dados. Limpar remove os dados só deste aparelho.</p><div class="tbar" style="padding:0">${btn('Restaurar backup','import','','',IC.up)}${btn('Limpar dados deste aparelho','wipe','','neg')}</div></details>`)}
  <div class="strip"><span>Os dados ficam salvos neste aparelho e, com a AWS conectada, sincronizam sozinhos entre os usuários. Exporte um backup de vez em quando.</span></div></div>`;
 
 
@@ -801,14 +822,19 @@ VIEWS.nuvem=()=>{
   if(m==='newpw')f=`<label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><label>Repita a nova senha<input class="inp" id="cPw2" type="password" autocomplete="new-password"></label><p class="muted" style="margin:0">Mínimo de 8 caracteres, com pelo menos um número.</p><div class="err" id="cErr"></div><div>${btn('Salvar senha e entrar','cNewPw','','em')}</div>`;
   else if(m==='reset')f=`<label>Código recebido por e-mail<input class="inp" id="cCodeR" inputmode="numeric" autocomplete="one-time-code"></label><label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px">${btn('Alterar senha','cReset','','em')}${btn('Voltar','cBackLogin','','tr')}</div>`;
   else f=`<label>E-mail<input class="inp" id="cEmail" type="email" autocomplete="username" value="${esc(CL.ui.email)}"></label><label>Senha<input class="inp" id="cPw" type="password" autocomplete="current-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Entrar','cLogin','','em')}${btn('Esqueci a senha','cForgot','','tr')}</div>`;
-  return head({title:'Entrar no Lab FIV',sub:linked()?'Entre para voltar a sincronizar. O que estiver salvo neste aparelho é enviado assim que você entrar.':'Use o e-mail cadastrado pelo administrador. No primeiro acesso, a senha é a temporária recebida por e-mail.'})+`<div class="pc">${frame}${CL.ui.msg?`<div class="strip"><span>${esc(CL.ui.msg)}</span></div>`:''}${card(m==='newpw'?'Criar senha':m==='reset'?'Redefinir senha':'Login',null,'',`<div class="lform">${f}</div>`)}${card('Conexão',null,btn('Desconectar da AWS','cDisconnect','','tr'),`<div class="form"><div><span>Região</span><b>${esc(CL.cfg.region)}</b></div><div><span>API</span><b style="overflow-wrap:anywhere">${esc(CL.cfg.api)}</b></div></div>`)}</div>`}
+  if(gated())return `<div class="gate"><div class="gcard"><div class="glogo">${logoOk()?`<img src="${DB.config.logo}" alt="">`:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0070f2"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="4"/><circle cx="27" cy="29" r="6" fill="#fff"/><circle cx="38" cy="37" r="4.5" fill="#fff" opacity=".7"/></svg>'}</div><h1>${esc(EMP().razao||DB.config.lab||'Lab FIV')}</h1><p class="muted" style="margin:0">Gestão de reprodução in vitro</p>${frame}${CL.ui.msg?`<div class="strip" style="margin-top:16px;text-align:left"><span>${esc(CL.ui.msg)}</span></div>`:''}<h2>${m==='newpw'?'Criar sua senha':m==='reset'?'Redefinir senha':'Entrar'}</h2><div class="lform">${f}</div>${m==='login'||!m?'<p class="gfoot">O acesso é criado pelo administrador do laboratório. No primeiro acesso, use a senha temporária que chegou por e-mail.</p>':''}</div></div>`;
+  return head({title:'Entrar no Lab FIV',sub:linked()?'Entre para voltar a sincronizar. O que estiver salvo neste aparelho é enviado assim que você entrar.':'Use o e-mail cadastrado pelo administrador. No primeiro acesso, a senha é a temporária recebida por e-mail.'})+`<div class="pc">${frame}${CL.ui.msg?`<div class="strip"><span>${esc(CL.ui.msg)}</span></div>`:''}${card(m==='newpw'?'Criar senha':m==='reset'?'Redefinir senha':'Login',null,'',`<div class="lform">${f}</div>`)}${adminAws(true)}</div>`}
  const [t,c]=CST[CL.st]||CST[''];
- return head({title:'Conexão com a AWS',sub:'Tudo o que você lança é salvo no aparelho e enviado automaticamente para a AWS.',status:[t,c],acts:btn('Sincronizar agora','cSync','','em'),facets:[['Usuário',esc(CL.auth.email||'—')],['A enviar',pend()],['Última sincronização',CL.last?new Date(CL.last).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—']]})+
+ return head({title:'Sincronização',sub:'Tudo o que você lança fica salvo no aparelho e vai sozinho para a nuvem do laboratório (AWS).',status:[t,c],acts:btn('Sincronizar agora','cSync','','em'),facets:[['Usuário',esc(CL.auth.email||'—')],['A enviar',pend()],['Última sincronização',CL.last?new Date(CL.last).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—']]})+
  `<div class="pc">${frame}${CL.err&&CL.st!=='ok'?`<div class="strip cri"><span>${esc(CL.err)}</span></div>`:''}${CL.srv<2&&Object.keys(CL.out).some(k=>!OLDC.has(k.split('#')[0]))?`<div class="strip cri"><span>Há cadastros novos (centrais) aguardando a atualização da função de sincronização na AWS. Eles continuam salvos neste aparelho e sobem sozinhos depois da atualização.</span></div>`:''}
  ${card('Como funciona',null,'',`<ol class="steps"><li>Cada lançamento fica salvo neste aparelho na hora, com ou sem internet.</li><li>Com internet, o app envia as alterações para a AWS em segundos e baixa o que os outros usuários lançaram.</li><li>Sem sinal (na fazenda), as alterações ficam na fila e são enviadas sozinhas quando a conexão volta.</li><li>Se duas pessoas alterarem o mesmo registro, vale a última alteração enviada.</li></ol>`)}
- ${card('Usuários da equipe',null,'',`<ol class="steps"><li>No console da AWS, abra <b>Cognito → Grupos de usuários → labfiv-usuarios → Usuários → Criar usuário</b>.</li><li>Marque <b>Enviar um convite por e-mail</b>, informe o e-mail da pessoa e escolha <b>Gerar uma senha</b>.</li><li>A pessoa abre o app, cola o mesmo código de conexão e entra com a senha temporária.</li></ol>`)}
- ${card('Este aparelho',null,'',`<div class="tbar" style="padding-top:0">${btn('Sair','cLogout')}${btn('Sair e apagar dados do aparelho','cLogoutWipe','','neg')}${btn('Desconectar da AWS','cDisconnect','','tr')}</div>`)}</div>`;
+ ${card('Este aparelho',null,'',`<div class="tbar" style="padding-top:0">${btn('Sair','cLogout')}${btn('Sair e apagar dados do aparelho','cLogoutWipe','','neg')}</div>`)}
+ ${adminAws(false)}</div>`;
 };
+
+function adminAws(login){return `<details class="adm"><summary>Administração da AWS</summary><div class="pc" style="padding:0">
+ ${card('Conexão deste aparelho',null,btn('Desconectar da AWS','cDisconnect','','tr'),`<div class="form"><div><span>Região</span><b>${esc(CL.cfg.region)}</b></div><div><span>API</span><b style="overflow-wrap:anywhere">${esc(CL.cfg.api)}</b></div><div><span>Grupo de usuários</span><b>${esc(CL.cfg.pool)}</b></div></div>`)}
+ ${login?'':card('Cadastrar usuários da equipe',null,'',`<ol class="steps"><li>No console da AWS, abra <b>Cognito → Grupos de usuários → labfiv-usuarios → Usuários → Criar usuário</b>.</li><li>Marque <b>Enviar um convite por e-mail</b>, informe o e-mail da pessoa e escolha <b>Gerar uma senha</b>.</li><li>A pessoa abre o app, entra com o e-mail e a senha temporária e cria a própria senha.</li></ol>`)}</div></details>`}
 
 // ---------------- diálogos ----------------
 let FORM=null,CONF=null;
@@ -925,47 +951,11 @@ function showText(title,text,name,type){download(name,text,type);FORM=null;openD
 const csvq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 function csvTE(){const h=['data_te','cliente','receptora','doadora','touro','servico','origem','p30','data_p30','p60','sexo','data_p60'];return [h.join(';'),...DB.tes.map(t=>{const g=teGen(t);return [t.data,N.cli(g.clienteId),N.rec(t.receptoraId),N.doaN(g.doadoraId),N.tou(g.touroId),g.servicoId?seq(get('servicos',g.servicoId)):'',t.estoqueId?'descongelado':'fresco',t.p30,t.p30d,t.p60,t.sexo,t.p60d].map(csvq).join(';')})].join('\n')}
 
-// ---------------- exemplo ----------------
-function sample(){
- let sd=11;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const ri=(a,b)=>a+Math.floor(r()*(b-a+1));const pick=a=>a[Math.floor(r()*a.length)];
- DB=empty();DB.meta={exemplo:true};DB.config.lab='Lab FIV · Demonstração';const d=DB;const t0=today();
- [['Agropecuária Santa Clara','Faz. Santa Clara','Uberaba/MG'],['Estância Boa Vista','Estância Boa Vista','Bagé/RS'],['Grupo Rio Verde','Faz. Rio Verde','Rio Verde/GO'],['Cabanha São Jorge','Cabanha São Jorge','Passo Fundo/RS']].forEach(([n,f,c])=>{const id=uid();d.clientes.push({id,nome:n,fazenda:f,cidade:c});d.locais.push({id:uid(),nome:f,clienteId:id,cidade:c,km:ri(20,240)})});
- [['Dra. Helena Duarte','Veterinário OPU'],['Dr. Marcos Teixeira','Veterinário OPU'],['Bruna Lopes','Técnico de laboratório'],['Caio Ferreira','Técnico de laboratório'],['Dra. Helena Duarte (TE)','Responsável TE'],['Dr. Paulo Viana','Responsável TE']].forEach(([n,f])=>d.equipe.push({id:uid(),nome:n,funcao:f}));
- const rac=['Nelore','Angus','Brangus','Gir Leiteiro'];
- [['Atlas FIV','Nelore'],['Bravo da Serra','Angus'],['Cacique RV','Brangus'],['Dominó 1402','Gir Leiteiro'],['Eclipse TE','Nelore'],['Faraó','Angus']].forEach(([n,ra],i)=>{const id=uid();d.touros.push({id,nome:n,raca:ra,rgd:'RGD '+(40210+i*317),central:pick(['Central Sul Genética','Genética Brasil','Central Cerrado'])});d.semen.push({id:id+'s',touroId:id,partida:pick(['A','B','C'])+ri(100,999),clienteId:'',tipo:'0,25',modalidade:i===5?'Sexado':'Convencional',sexo:i===5?'Fêmea':'',botijao:'B'+ri(1,3),caneco:'C'+ri(1,8)});d.semMov.push({id:uid(),loteId:id+'s',tipo:'E',qtd:ri(24,45),data:addD(t0,-220),dest:'Entrada'})});
- const nomes=['Estrela','Bonança','Joia','Princesa','Aurora','Safira','Duquesa','Imperatriz','Brisa','Pérola','Serena','Vitória','Lua','Gema','Rubi','Tiara'];
- d.clientes.forEach((c,i)=>{for(let k=0;k<4;k++)d.doadoras.push({id:uid(),clienteId:c.id,nome:nomes[i*4+k],rgd:'RGD '+(1000+i*100+k*7),raca:rac[i],categoria:pick(['Multípara','Vaca']),situacao:'Ativo'});
-  for(let k=1;k<=34;k++)d.receptoras.push({id:uid(),clienteId:c.id,brinco:String((i+1)*1000+k),raca:'Cruzada',categoria:pick(CATS),localId:d.locais[i].id})});
- const vets=d.equipe.filter(e=>e.funcao==='Veterinário OPU'),tecs=d.equipe.filter(e=>e.funcao==='Técnico de laboratório'),resps=d.equipe.filter(e=>e.funcao==='Responsável TE');
- const free=(rid,date)=>{const t=d.tes.filter(x=>x.receptoraId===rid).sort((a,b)=>b.data.localeCompare(a.data))[0];if(!t)return true;return (t.p30==='V'&&t.p30d<date)||(t.p60==='A'&&t.p60d<date)};
- for(let i=0;i<16;i++){
-  const ci=i%4,c=d.clientes[ci],data=addD(t0,-(165-Math.round(i*10.8)+ri(0,2))),age=diff(data,t0);
-  const s={id:uid(),num:i+1,data,clienteId:c.id,localId:d.locais[ci].id,vetId:pick(vets).id,tecId:pick(tecs).id,respId:pick(resps).id,modalidade:ci===3?'Prenhez':'Embrião',km:d.locais[ci].km,piv:{loteMiv:'MIV-'+ri(20,40),loteFiv:'FIV-'+ri(20,40),loteCiv:'CIV-'+ri(20,40),incubadora:'Inc. '+ri(1,2),diaEnvase:'D7'}};d.servicos.push(s);
-  const D=d.doadoras.filter(x=>x.clienteId===c.id);const nA=ri(2,4);
-  for(let k=0;k<nA;k++){const g1=ri(2,7),g2=ri(3,9),g3=ri(1,5),sc=ri(0,4),deg=ri(0,3),vi=g1+g2+g3;const cult=vi+sc;const sem=d.semen[ci===2?pick([2,4]):ci===3?pick([3,5]):ci];
-   const a={id:uid(),servicoId:s.id,ordem:k+1,doadoraId:D[(k+i)%D.length].id,semenId:sem.id,doses:1,g1,g2,g3,sc,deg,cult:null,cliv:age>=4?Math.round(cult*(.68+r()*.18)):null,d6:null,emb:age>=8?Math.round(cult*(.2+r()*.18)):null,desc:0,naoEnv:0};
-   if(a.emb!=null){a.d6=Math.max(0,a.emb-ri(1,3));a.desc=r()<.25?1:0}d.acas.push(a);
-   if(a.emb==null)continue;
-   const dt=addD(data,8);let disp=a.emb-a.desc;
-   const R=d.receptoras.filter(x=>x.clienteId===c.id&&free(x.id,dt));const nT=Math.min(disp,R.length,Math.max(0,disp-(r()<.4?ri(1,2):0)));
-   for(let j=0;j<nT;j++){const t={id:uid(),data:dt,respId:s.respId,receptoraId:R[j].id,acasId:a.id,estoqueId:null,p30:'',p60:'',sexo:''};const g=diff(dt,t0);
-    if(g>=d.config.d30+ri(3,10)){const x=r();t.p30=x<.47?'P':x<.5?'R':'V';t.p30d=addD(dt,d.config.d30+2);if(t.p30==='R'&&g>d.config.d30+12){t.p30=r()<.5?'P':'V'}}
-    if(t.p30==='P'&&g>=d.config.d60+ri(3,10)){t.p60=r()<.9?'P':'A';t.p60d=addD(dt,d.config.d60+2);if(t.p60==='P'&&r()<.85)t.sexo=r()<.55?'F':'M'}
-    d.tes.push(t)}
-   disp-=nT;if(disp>0&&r()<.8)d.estoque.push({id:uid(),acasId:a.id,tipo:r()<.75?'VT':'DT',qtd:disp,data:dt,modalidade:'Convencional',botijao:'B'+ri(1,3),caneco:'C'+ri(1,8),raque:'R'+ri(1,20)});else a.naoEnv=disp}
-  const recUsed=d.tes.filter(t=>d.acas.find(a=>a.id===t.acasId)?.servicoId===s.id).map(t=>t.receptoraId);
-  if(recUsed.length)d.protocolos.push({id:uid(),data:addD(data,-1),modelo:pick(['IATF 3 manejos','Implante 9 dias']),clienteId:c.id,localId:s.localId,vetId:s.vetId,servicoId:s.id,receptoras:[...recUsed,...d.receptoras.filter(x=>x.clienteId===c.id&&!recUsed.includes(x.id)).slice(0,ri(1,3)).map(x=>x.id)]});
-  if(age>70)s.faturado=addD(data,40);
- }
- const ci=1,c=d.clientes[ci];const pr=d.receptoras.filter(x=>x.clienteId===c.id&&recLivre(x)).slice(0,6).map(x=>x.id);if(pr.length)d.protocolos.push({id:uid(),data:addD(t0,-4),modelo:'IATF 3 manejos',clienteId:c.id,localId:d.locais[ci].id,vetId:vets[0].id,servicoId:'',receptoras:pr});
- const est=d.estoque.filter(e=>estSaldo(e)>0).slice(0,2);est.forEach(e=>{const cl=estGen(e).clienteId;const R=d.receptoras.filter(x=>x.clienteId===cl&&recLivre(x)).slice(0,Math.min(2,estSaldo(e)));R.forEach(x=>d.tes.push({id:uid(),data:addD(t0,-12),respId:resps[1].id,receptoraId:x.id,acasId:e.acasId,estoqueId:e.id,p30:'',p60:'',sexo:''}))});
- save();
-}
-
 // ---------------- ações ----------------
 const ACT={
  go:id=>{$('#pop').hidden=true;go(id)},back:()=>{if(history.length>1)history.back();else go('home')},
- menu:()=>{const p=$('#pop');if(!p.hidden){p.hidden=true;return}p.innerHTML=`<div class="who"><b>${esc(DB.config.lab)}</b><small>Dados salvos neste aparelho</small></div><button data-a="go" data-id="bkp">${IC.db}Backup e configurações</button><button data-a="precos">${IC.gear}Tabela de preços</button><button data-a="sample">${IC.up}Carregar dados de exemplo</button>`;p.hidden=false},
+ menu:()=>{const p=$('#pop');if(!p.hidden){p.hidden=true;return}const [t]=CST[CL.st]||CST[''];
+  p.innerHTML=`<div class="who"><b>${esc(CL.auth?.email||(CL.cfg?'Não conectado':'Este aparelho'))}</b><small>${esc(EMP().razao||DB.config.lab||'Lab FIV')}${CL.auth?' · '+esc(t):''}</small></div><button data-a="go" data-id="bkp">${IC.gear}Configurações</button><button data-a="precos">${IC.copy}Tabela de preços</button><button data-a="go" data-id="nuvem">${IC.db}Sincronização</button>${CL.auth?`<button data-a="cLogout">${IC.chev}Sair</button>`:''}`;p.hidden=false},
  close:()=>closeDlg(),confYes:()=>{const f=CONF;closeDlg();f&&f();render()},
  dashEt:id=>{S.f.dash.et=id;render()},dgMode:id=>{S.f.diag.mode=id;S.f.diag.dt='';S.sel.diag.clear();render()},fatMode:id=>{S.f.fat.mode=id;S.sel.fat.clear();render()},relTipo:id=>{S.f.rel.tipo=id;render()},
  servTab:id=>{if(S.dirty&&!saveEdits())return;S.tab.servico=id;render()},
@@ -991,7 +981,7 @@ const ACT={
  fatOne:id=>{get('servicos',id).faturado=today();save();closeDlg();render();toast('Serviço faturado')},unfat:id=>{get('servicos',id).faturado='';save();closeDlg();render();toast('Faturamento estornado')},
  fatDet:id=>{const s=get('servicos',id);if(!s)return;const vv=valor(s);FORM=null;openDlg('Serviço '+seq(s)+' · '+N.cli(s.clienteId),`<p class="muted" style="margin-top:0">${br(s.data)} · ${esc(N.loc(s.localId))} · ${esc(s.modalidade||'Embrião')}${s.faturado?' · faturado em '+br(s.faturado):''}</p>`+cobTbl(vv),`${btn('Fatura em PDF','fatPdf',id,'em',IC.dl)}${btn('Relatório do serviço','printServ',id,'',IC.print)}${btn('Abrir serviço','goServCob',id)}${s.faturado?btn('Estornar','unfat',id,'neg'):btn('Marcar como faturado','fatOne',id)}<button class="btn tr" data-a="close">Fechar</button>`,1)},
  goServCob:id=>{closeDlg();S.tab.servico='cob';go('servico-'+id)},
- printServ:id=>printServ(id),
+ printServ:id=>printServ(id),setupHide:()=>{LS.set('labfiv.setupHide',true);render()},
  fatPdf:id=>fatForm(id),pdfDl:()=>pdfDeliver('dl'),pdfShare:()=>pdfDeliver('share'),pdfOpen:()=>pdfDeliver('open'),
  pickLogo:()=>$('#fileLogo').click(),rmLogo:()=>confirmDlg('Remover o logotipo do app e das faturas?',()=>{DB.config.logo='';save();render();toast('Logotipo removido')},'Remover','neg'),
  editEmp:()=>openForm({title:'Dados da empresa',data:Object.assign({razao:DB.config.lab},EMP(),{cor:corRel()}),note:'Esses dados saem no cabeçalho da fatura em PDF.',fields:[{k:'razao',l:'Razão social',req:1},{k:'cnpj',l:'CNPJ',w:2},{k:'mapa',l:'Registro MAPA',w:2},{k:'endereco',l:'Endereço'},{k:'cidade',l:'Cidade / UF',w:2},{k:'telefone',l:'Telefone',w:2},{k:'email',l:'E-mail',w:2},{k:'cor',l:'Cor da fatura',t:'color',w:2,h:'Escolhida a partir do logotipo. Pode trocar.'}],save:v=>{if(v.cor&&!/^#[0-9a-f]{6}$/i.test(v.cor))v.cor='';v.corManual=!!EMP().corManual||(v.cor||'')!==corRel();DB.config.empresa=v;save();toast('Dados da empresa salvos')}}),
@@ -1011,7 +1001,6 @@ const ACT={
  pasteMerge:()=>{const v=$('#pasteJson').value;const d=parseJsonText(v,'',v.length);if(d)askMerge(d)},
  doMerge:mode=>{const d=PEND_IMPORT;PEND_IMPORT=null;closeDlg();if(!d)return;if(mode==='wipe'){DB=empty();snapNow()}const r=mergeImport(d);if(DB.meta)DB.meta.exemplo=false;save();render();toast(r.txt)},
  import:()=>{if(CL.cfg&&linked()){confirmDlg('Importar um backup substitui os dados na AWS para todos os usuários do laboratório. Continuar?',()=>$('#fileIn').click(),'Escolher arquivo','neg');return}$('#fileIn').click()},
- sample:()=>{$('#pop').hidden=true;if(CL.cfg){toast('Com a AWS conectada, os dados de exemplo ficam desativados');return}confirmDlg('Substituir os dados atuais por dados de exemplo?',()=>{sample();go('home')},'Carregar')},
  wipe:()=>{if(CL.cfg&&linked()){if(pend()){toast('Ainda há '+pend()+' alterações a enviar. Sincronize antes.');return}confirmDlg('Apagar os dados deste aparelho e baixar tudo de novo da AWS? Nada é apagado na AWS.',()=>{DB=empty();saveLocal();CL.out={};LS.set('labfiv.outbox',{});CL.cur=0;LS.set('labfiv.cursor',0);snapNow();sync();go('home')},'Apagar e baixar de novo','neg');return}
   confirmDlg('Apagar todos os dados deste aparelho? Exporte um backup antes, se precisar.',()=>{DB=empty();save();go('home');toast('Dados apagados')},'Apagar tudo','neg')},
  cConnect:()=>{const e=connect($('#cCode').value);if(e){$('#cErr').textContent=e;return}render();toast('Código aceito. Agora entre com seu usuário.')},
@@ -1250,13 +1239,16 @@ function readJson(e,cb){const f=e.target.files[0];e.target.value='';if(!f)return
  const rd=new FileReader();rd.onerror=()=>badFile(f.name,f.size,'','O navegador não conseguiu ler o arquivo.');rd.onload=()=>{const d=parseJsonText(rd.result,f.name,f.size);if(d)cb(d,f.name)};rd.readAsText(f,'utf-8')}
 const isCad=d=>d&&COLS.some(c=>Array.isArray(d[c]));
 function askMerge(d){if(Array.isArray(d))d={clientes:d};if(!isCad(d)){badFile('',null,JSON.stringify(d),'O arquivo é um JSON, mas não tem clientes, touros, locais ou centrais.');return} const cont=COLS.filter(c=>Array.isArray(d[c])&&d[c].length).map(c=>d[c].length+' '+c).join(', ');PEND_IMPORT=d;FORM=null;
- openDlg('Importar cadastros',`<p style="margin-top:0">O arquivo tem <b>${esc(cont)}</b>${d.origem?'<br><span class="muted">'+esc(d.origem)+'</span>':''}.</p><p>Cadastros que já existem (mesmo código ou nome) são atualizados; os demais são incluídos. Nada é apagado.${CL.cfg&&linked()?' Depois de importar, tudo é enviado para a AWS.':''}</p>${DB.meta?.exemplo?'<div class="strip cri"><span>O app está com dados de exemplo. Recomendo apagar os exemplos antes, para não misturar com os dados reais.</span></div>':''}`,
-  (DB.meta?.exemplo?btn('Apagar exemplos e importar','doMerge','wipe','em')+btn('Importar junto','doMerge','keep'):btn('Importar','doMerge','keep','em'))+'<button class="btn tr" data-a="close">Cancelar</button>')}
+ openDlg('Importar cadastros',`<p style="margin-top:0">O arquivo tem <b>${esc(cont)}</b>${d.origem?'<br><span class="muted">'+esc(d.origem)+'</span>':''}.</p><p>Cadastros que já existem (mesmo código ou nome) são atualizados; os demais são incluídos. Nada é apagado.${CL.cfg&&linked()?' Depois de importar, tudo é enviado para a AWS.':''}</p>`,
+  btn('Importar','doMerge','keep','em')+'<button class="btn tr" data-a="close">Cancelar</button>')}
 $('#fileMerge').addEventListener('change',e=>readJson(e,askMerge));
 $('#fileIn').addEventListener('change',e=>readJson(e,d=>{if(d.tipo==='labfiv-cadastros'||!Array.isArray(d.servicos)||!Array.isArray(d.tes)){askMerge(d);return}DB=Object.assign(empty(),d);DB.config=Object.assign(cfg0(),d.config);save();go('home');toast('Backup importado')}));
 window.addEventListener('hashchange',route);
 
-if(!load()&&!CL.cfg)sample();
+load();
+if(DB.meta?.exemplo&&!linked()){DB=empty();saveLocal()}
+if(/Demonstra/.test(DB.config.lab||''))DB.config.lab='Lab FIV';
+if(!CL.cfg&&!inFrame&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))connect(LAB_AWS);
 snapNow();
 if(!LS.get('labfiv.mig3',false)){let m=0;DB.acas.forEach(a=>{if(a.cliv==null&&a.emb==null&&a.cult!=null){a.cult=null;m++}});if(m)save();LS.set('labfiv.mig3',true)}
 setInterval(()=>sync(),60000);window.addEventListener('online',()=>sync());window.addEventListener('offline',()=>{if(CL.cfg){CL.st='off';cloudUI()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
