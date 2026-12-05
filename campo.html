@@ -28,7 +28,8 @@ main{max-width:720px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-i
 .ok{margin-top:12px;padding:12px 14px;border-radius:12px;background:#f5fae5;box-shadow:inset 0 0 0 1px #bde986;color:var(--pos);font-weight:600;display:none}
 .er{margin-top:12px;padding:12px 14px;border-radius:12px;background:#fff4f2;box-shadow:inset 0 0 0 1px #ffbfb0;color:var(--neg);display:none}
 h3{margin:22px 4px 10px;font-size:16px}
-.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gal figure{margin:0}.gal img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;box-shadow:inset 0 0 0 1px var(--ln);background:#eef1f4}.gal figcaption{font-size:11.5px;color:var(--ink2);margin-top:3px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.gal figure{margin:0;position:relative}.gal .del{position:absolute;top:6px;right:6px;width:34px;height:34px;border-radius:17px;border:0;background:rgba(255,255,255,.95);box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;cursor:pointer}.gal .del svg{width:18px;height:18px;fill:none;stroke:var(--neg);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.retry{margin-top:10px;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;border:1px solid var(--neg);background:#fff;color:var(--neg);font:inherit;font-weight:600;cursor:pointer}.gal img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;box-shadow:inset 0 0 0 1px var(--ln);background:#eef1f4}.gal figcaption{font-size:11.5px;color:var(--ink2);margin-top:3px}
 .card{background:var(--sf);border-radius:16px;box-shadow:var(--sh);overflow:hidden}
 .row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--ln);font-size:14px}.row:first-child{border-top:0}.row div{flex:1;min-width:0}.row small{display:block;color:var(--ink2);font-size:12.5px}.row b.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .lock{display:flex;gap:8px;align-items:flex-start;margin:14px 4px 0;color:var(--ink2);font-size:13px}.lock svg{flex:none;width:16px;height:16px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2}
@@ -53,7 +54,8 @@ const hora=t=>new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',
 const thumbOk=t=>typeof t==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(t);
 const fail=(t,m)=>{$('#app').innerHTML=`<div class="msg"><h1>${esc(t)}</h1><p>${esc(m)}</p></div>`};
 if(!/^[A-Za-z0-9_-]{8,64}$/.test(K)){fail('Link incompleto','Confira se o endereço foi copiado inteiro. Peça um novo link ao laboratório se precisar.');return}
-let D=null,sent=[];
+let D=null,sent=[],pend=[];const PK='labfiv.campo.'+K;try{pend=JSON.parse(sessionStorage.getItem(PK)||'[]')}catch(e){pend=[]}
+const savePend=()=>{try{sessionStorage.setItem(PK,JSON.stringify(pend))}catch(e){}};
 const load=()=>fetch(api+'/campo/'+encodeURIComponent(K),{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject(r.status));
 load().then(d=>{D=d;draw();if(d.emp)fetch(api+'/pub/'+encodeURIComponent(d.emp),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(brand).catch(()=>{})}).catch(e=>{
  if(e===404)fail('Link indisponível','Este link venceu ou foi desativado pelo laboratório. Peça um novo link.');
@@ -67,25 +69,32 @@ function draw(){const S=D.serv||{},E=D.embrioes||[],T=D.tes||[],F=(D.fotos||[]);
  <button class="big" id="pick"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Escolher foto da galeria</button>
  <div class="prog" id="prog"><div class="bar"><i id="bar"></i></div><small id="pst"></small></div><div class="ok" id="ok"></div><div class="er" id="er"></div></section>`;
  const all=F.concat(sent.filter(x=>!F.some(f=>f.id===x.id)));
- h+=`<h3>Fotos já enviadas (${all.length})</h3>`+(all.length?`<div class="gal">${all.map(f=>`<figure>${thumbOk(f.thumb)?`<img src="${f.thumb}" alt="">`:'<img alt="">'}<figcaption>${f.origem==='lab'?'Laboratório':'Campo'} · ${hora(f.em)}</figcaption></figure>`).join('')}</div>`:'<p class="muted" style="margin:0 4px">Nenhuma foto enviada ainda.</p>');
+ h+=`<h3>Fotos já enviadas (${all.length})</h3>`+(all.length?`<div class="gal">${all.map(f=>`<figure>${thumbOk(f.thumb)?`<img src="${f.thumb}" alt="">`:'<img alt="">'}${f.origem==='campo'&&Date.now()-f.em<864e5?`<button class="del" data-del="${esc(f.id)}" aria-label="Excluir foto"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>`:''}<figcaption>${f.origem==='lab'?'Laboratório':'Campo'} · ${hora(f.em)}</figcaption></figure>`).join('')}</div>`:'<p class="muted" style="margin:0 4px">Nenhuma foto enviada ainda.</p>')+(all.some(f=>f.origem==='campo'&&Date.now()-f.em<864e5)?'<p class="muted" style="margin:8px 4px 0;font-size:13px">Enviou a foto errada? Toque na lixeira para excluir. Dá para excluir até 24 horas depois do envio.</p>':'');
  if(E.length)h+=`<h3>Embriões do serviço</h3><div class="card">${E.map(x=>`<div class="row"><div><b>${esc(x.doa)}</b><small>${esc(x.tou)}</small></div><b class="n">${x.emb==null?'em cultivo':x.disp+' disp. de '+x.emb}</b></div>`).join('')}</div>`;
  h+=`<h3>Transferências registradas (${T.length})</h3>`+(T.length?`<div class="card">${T.map(t=>`<div class="row"><div><b>Receptora ${esc(t.rec)}</b><small>${esc(t.emb)}</small></div><span class="muted">${br(t.data)}</span></div>`).join('')}</div>`:'<p class="muted" style="margin:0 4px">Nenhuma transferência registrada no sistema ainda.</p>');
  h+=`<p class="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Por este link você só envia fotos. Os dados do serviço são lançados e alterados pelo laboratório.</p>`;
- $('#app').innerHTML=h;document.title='Ficha de campo · '+(S.cliente||'');$('#pick').onclick=()=>$('#file').click()}
+ $('#app').innerHTML=h;document.title='Ficha de campo · '+(S.cliente||'');$('#pick').onclick=()=>$('#file').click();
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>excluir(b.dataset.del));
+ if(pend.length){const r=$('#er');r.innerHTML=`${pend.length===1?'1 foto não foi enviada':pend.length+' fotos não foram enviadas'}. Verifique a internet e tente de novo.<br><button class="retry" id="retry">Tentar enviar de novo</button>`;r.style.display='block';$('#retry').onclick=()=>enviar([])}}
+async function excluir(fid){if(!confirm('Excluir esta foto? O laboratório deixa de vê-la.'))return;
+ try{const x=await fetch(api+'/campo/'+encodeURIComponent(K),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({excluir:fid})});const j=await x.json().catch(()=>({}));if(!x.ok)throw new Error(j.erro||'erro '+x.status);
+  sent=sent.filter(f=>f.id!==fid);if(D)D.fotos=(D.fotos||[]).filter(f=>f.id!==fid);try{D=await load()}catch(e){}draw();const o=$('#ok');o.textContent='Foto excluída.';o.style.display='block'}
+ catch(e){alert('Não foi possível excluir: '+e.message)}}
 function prep(f){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('não consegui ler o arquivo'));fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('formato de imagem não suportado'));
  im.onload=()=>{let w=im.naturalWidth,h=im.naturalHeight;const k=Math.min(1,2200/Math.max(w,h));w=Math.max(1,Math.round(w*k));h=Math.max(1,Math.round(h*k));const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
   let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>1.8e6*1.37&&q>.45){q-=.08;u=c.toDataURL('image/jpeg',q)}const tk=Math.min(1,220/Math.max(w,h)),t=document.createElement('canvas');t.width=Math.max(1,Math.round(w*tk));t.height=Math.max(1,Math.round(h*tk));t.getContext('2d').drawImage(c,0,0,t.width,t.height);
   res({img:u.split(',')[1],thumb:t.toDataURL('image/jpeg',.6),w,h,nome:f.name||'foto.jpg'})};im.src=fr.result};fr.readAsDataURL(f)})}
 function post(body,onp){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',api+'/campo/'+encodeURIComponent(K));x.setRequestHeader('Content-Type','application/json');
  x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded/e.total)};x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}x.status===200?res(j):rej(new Error(j.erro||('erro '+x.status)))};x.onerror=()=>rej(new Error('sem conexão com a internet'));x.send(JSON.stringify(body))})}
-$('#file').addEventListener('change',async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;
- const pick=$('#pick'),pr=$('#prog'),bar=$('#bar'),pst=$('#pst'),ok=$('#ok'),er=$('#er');pick.disabled=true;pr.style.display='block';ok.style.display='none';er.style.display='none';let n=0,erros=[];
- for(let i=0;i<files.length;i++){const lb=files.length>1?` ${i+1} de ${files.length}`:'';pst.textContent='Preparando a foto'+lb+'…';bar.style.width='0';
-  try{const p=await prep(files[i]);pst.textContent='Enviando a foto'+lb+'…';const d=await post(p,f=>{bar.style.width=Math.round(f*100)+'%'});sent.push(d);n++}catch(x){erros.push((files[i].name||'foto')+': '+x.message)}}
- pick.disabled=false;pr.style.display='none';
- try{D=await load()}catch(x){}draw();
- if(n){const o=$('#ok');o.textContent=n===1?'✓ Foto enviada para o laboratório. Obrigado!':'✓ '+n+' fotos enviadas para o laboratório. Obrigado!';o.style.display='block'}
- if(erros.length){const r=$('#er');r.innerHTML='Não foi possível enviar:<br>'+erros.map(esc).join('<br>');r.style.display='block'}});
+async function postRetry(p,onp){let last;for(let t=0;t<3;t++){try{return await post(p,onp)}catch(e){last=e;if(/inválida|JPEG|Limite/.test(e.message))break;await new Promise(r=>setTimeout(r,1500*(t+1)))}}throw last}
+async function enviar(files){const pick=$('#pick'),pr=$('#prog'),bar=$('#bar'),pst=$('#pst');pick.disabled=true;pr.style.display='block';$('#ok').style.display='none';$('#er').style.display='none';let n=0;const erros=[];
+ for(let i=0;i<files.length;i++){pst.textContent='Preparando a foto'+(files.length>1?` ${i+1} de ${files.length}`:'')+'…';try{const p=await prep(files[i]);pend.push(p);savePend()}catch(x){erros.push((files[i].name||'foto')+': '+x.message)}}
+ const fila=pend.slice();for(let i=0;i<fila.length;i++){const lb=fila.length>1?` ${i+1} de ${fila.length}`:'';pst.textContent='Enviando a foto'+lb+'…';bar.style.width='0';
+  try{const d=await postRetry(fila[i],f=>{bar.style.width=Math.round(f*100)+'%'});sent.push(d);n++;pend=pend.filter(x=>x!==fila[i]);savePend()}catch(x){erros.push((fila[i].nome||'foto')+': '+x.message)}}
+ pick.disabled=false;pr.style.display='none';try{D=await load()}catch(x){}draw();
+ if(n){const o=$('#ok');o.textContent=n===1?'✓ Foto enviada para o laboratório. Obrigado!':'✓ '+n+' fotos enviadas para o laboratório. Obrigado!';o.style.display='block';o.scrollIntoView({behavior:'smooth',block:'center'})}
+ if(erros.length){const r=$('#er');r.innerHTML='Não foi possível enviar:<br>'+erros.map(esc).join('<br>')+(pend.length?'<br><button class="retry" id="retry2">Tentar enviar de novo</button>':'');r.style.display='block';const b=$('#retry2');if(b)b.onclick=()=>enviar([]);r.scrollIntoView({behavior:'smooth',block:'center'})}}
+$('#file').addEventListener('change',e=>{const files=[...e.target.files];e.target.value='';if(files.length)enviar(files)});
 })();
 </script>
 </body>

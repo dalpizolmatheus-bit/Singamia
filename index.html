@@ -443,7 +443,7 @@ async function sync(){if(!CL.cfg||!CL.auth||CL.busy||gated())return;if(!navigato
  CL.busy=true;CL.st='sync';cloudUI();let changed=0;
  try{let keys=Object.keys(CL.out).filter(k=>CL.srv>=2||OLDC.has(k.split('#')[0]));
   while(keys.length){const b=keys.splice(0,200),snap=b.map(k=>CL.out[k]);await api('POST','/sync',{changes:snap});b.forEach((k,i)=>{if(CL.out[k]===snap[i])delete CL.out[k]});LS.set('labfiv.outbox',CL.out)}
-  if($('#dlg').hidden&&!S.dirty&&!document.activeElement?.dataset?.edit){let since=Math.max(0,CL.cur-15e6),mx=CL.cur,next=null;const all=[];
+  if($('#dlg').hidden&&!S.dirty&&!document.activeElement?.dataset?.edit){let since=Math.max(0,CL.cur-120e6),mx=CL.cur,next=null;const all=[];
    do{const j=await api('GET','/sync?since='+since+(next?'&next='+encodeURIComponent(next):''));if((j.v||1)!==CL.srv){CL.srv=j.v||1;LS.set('labfiv.srv',CL.srv)}all.push(...j.items);j.items.forEach(i=>{if(i.ts>mx)mx=i.ts});next=j.next}while(next);
    changed=applyRemote(all);CL.cur=mx;LS.set('labfiv.cursor',mx)}
   CL.last=Date.now();LS.set('labfiv.last',CL.last);CL.err='';CL.st=pend()?'pend':'ok'}
@@ -460,7 +460,7 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='1.3 · 04/12/2026';
+const APP_VER='1.3.1 · 04/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
 
@@ -1466,6 +1466,7 @@ $('#fileIn').addEventListener('change',e=>readJson(e,d=>{if(d.tipo==='labfiv-cad
 window.addEventListener('hashchange',route);
 
 load();
+if(LS.get('labfiv.verSync','')!==APP_VER){CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.verSync',APP_VER)}
 if(DB.meta?.exemplo&&!linked()){DB=empty();saveLocal()}
 if(/Demonstra/.test(DB.config.lab||''))DB.config.lab='Lab FIV';
 if(!CL.cfg&&!inFrame&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))connect(LAB_AWS);
