@@ -448,7 +448,7 @@ async function sync(){if(!CL.cfg||!CL.auth||CL.busy||gated())return;if(!navigato
    changed=applyRemote(all);CL.cur=mx;LS.set('labfiv.cursor',mx)}
   CL.last=Date.now();LS.set('labfiv.last',CL.last);CL.err='';CL.st=pend()?'pend':'ok'}
  catch(e){CL.st=e.net?'off':e.login?'login':'err';CL.err=e.message}
- finally{CL.busy=false;cloudUI();if(changed||S.page==='nuvem')render()}}
+ finally{CL.busy=false;cloudUI();if(changed||S.page==='nuvem')render();afterSync()}}
 function schedSync(){if(!CL.cfg)return;clearTimeout(CL.timer);CL.timer=setTimeout(sync,1500)}
 const CST={ok:['Sincronizado','pos'],pend:['Alterações a enviar','inf'],sync:['Sincronizando…','inf'],off:['Sem internet · salvando no aparelho','non'],err:['Erro na sincronização','neg'],login:['Entre novamente para sincronizar','neg'],'':['Conectando…','inf']};
 function cloudUI(){const b=$('#cdot');if(!b)return;if(!CL.cfg){b.className='cdot';b.hidden=true;$('#cloudBtn').title='Conectar à AWS';return}
@@ -460,9 +460,12 @@ async function firstLink(){if(LS.get('labfiv.linked',false))return;
  if(DB.meta?.exemplo){DB=empty();saveLocal();CL.out={}}
  else{CL.out={};const R=recs();if(R.size>1)R.forEach((v,k)=>{const [c,id]=skey(k);CL.out[k]={c,id,d:JSON.parse(v),u:Date.now()}})}
  LS.set('labfiv.outbox',CL.out);snapNow();CL.cur=0;LS.set('labfiv.cursor',0);LS.set('labfiv.linked',true)}
-const APP_VER='1.3.1 · 04/12/2026';
+const APP_VER='1.3.2 · 05/12/2026';
 const LAB_AWS='{"api":"https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com","region":"sa-east-1","pool":"sa-east-1_SA1hHQtqB","client":"50lnvr8ce87vkeesuc4av6dse9"}'; // código de conexão da AWS do laboratório (pilha labfiv, sa-east-1)
 const inFrame=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const HOME='https://singamia.github.io/labfiv/'; // endereço oficial do app (links do técnico, painéis e QR code)
+const HOMEDISP=HOME.replace(/^https:\/\//,'').replace(/\/$/,'');
+let HOMEOK=LS.get('labfiv.homeOk',false),MOVING=false;
 
 
 // ---------------- consultas ----------------
@@ -861,7 +864,7 @@ VIEWS.nuvem=()=>{
   if(m==='newpw')f=`<label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><label>Repita a nova senha<input class="inp" id="cPw2" type="password" autocomplete="new-password"></label><p class="muted" style="margin:0">Mínimo de 8 caracteres, com pelo menos um número.</p><div class="err" id="cErr"></div><div>${btn('Salvar senha e entrar','cNewPw','','em')}</div>`;
   else if(m==='reset')f=`<label>Código recebido por e-mail<input class="inp" id="cCodeR" inputmode="numeric" autocomplete="one-time-code"></label><label>Nova senha<input class="inp" id="cPw1" type="password" autocomplete="new-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px">${btn('Alterar senha','cReset','','em')}${btn('Voltar','cBackLogin','','tr')}</div>`;
   else f=`<label>E-mail<input class="inp" id="cEmail" type="email" autocomplete="username" value="${esc(CL.ui.email||LS.get('labfiv.lastEmail','')||'')}"></label><label>Senha<input class="inp" id="cPw" type="password" autocomplete="current-password"></label><div class="err" id="cErr"></div><div style="display:flex;gap:8px;flex-wrap:wrap">${btn('Entrar','cLogin','','em')}${btn('Esqueci a senha','cForgot','','tr')}</div>`;
-  if(gated())return `<div class="gate"><div class="gcard"><div class="glogo">${logoOk()?`<img src="${DB.config.logo}" alt="">`:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0070f2"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="4"/><circle cx="27" cy="29" r="6" fill="#fff"/><circle cx="38" cy="37" r="4.5" fill="#fff" opacity=".7"/></svg>'}</div><h1>${esc(EMP().razao||DB.config.lab||'Lab FIV')}</h1><p class="muted" style="margin:0">Gestão de reprodução in vitro</p>${frame}${CL.ui.msg?`<div class="strip" style="margin-top:16px;text-align:left"><span>${esc(CL.ui.msg)}</span></div>`:''}${!navigator.onLine&&(m==='login'||!m)?'<div class="strip" style="margin-top:16px;text-align:left"><span>Sem internet. Entre com o mesmo e-mail e senha da última vez neste aparelho.</span></div>':''}<h2>${m==='newpw'?'Criar sua senha':m==='reset'?'Redefinir senha':'Entrar'}</h2><div class="lform">${f}</div>${m==='login'||!m?'<p class="gfoot">O acesso é criado pelo administrador do laboratório. No primeiro acesso, use a senha temporária que chegou por e-mail.</p>':''}</div></div>`;
+  if(gated())return `<div class="gate"><div class="gcard"><div class="glogo">${logoOk()?`<img src="${DB.config.logo}" alt="">`:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0070f2"/><circle cx="32" cy="32" r="19" fill="none" stroke="#fff" stroke-width="4"/><circle cx="27" cy="29" r="6" fill="#fff"/><circle cx="38" cy="37" r="4.5" fill="#fff" opacity=".7"/></svg>'}</div><h1>${esc(EMP().razao||DB.config.lab||'Lab FIV')}</h1><p class="muted" style="margin:0">Gestão de reprodução in vitro</p>${frame}${movedNote()}${CL.ui.msg?`<div class="strip" style="margin-top:16px;text-align:left"><span>${esc(CL.ui.msg)}</span></div>`:''}${!navigator.onLine&&(m==='login'||!m)?'<div class="strip" style="margin-top:16px;text-align:left"><span>Sem internet. Entre com o mesmo e-mail e senha da última vez neste aparelho.</span></div>':''}<h2>${m==='newpw'?'Criar sua senha':m==='reset'?'Redefinir senha':'Entrar'}</h2><div class="lform">${f}</div>${m==='login'||!m?'<p class="gfoot">O acesso é criado pelo administrador do laboratório. No primeiro acesso, use a senha temporária que chegou por e-mail.</p>':''}</div></div>`;
   return head({title:'Entrar no Lab FIV',sub:linked()?'Entre para voltar a sincronizar. O que estiver salvo neste aparelho é enviado assim que você entrar.':'Use o e-mail cadastrado pelo administrador. No primeiro acesso, a senha é a temporária recebida por e-mail.'})+`<div class="pc">${frame}${CL.ui.msg?`<div class="strip"><span>${esc(CL.ui.msg)}</span></div>`:''}${card(m==='newpw'?'Criar senha':m==='reset'?'Redefinir senha':'Login',null,'',`<div class="lform">${f}</div>`)}${adminAws(true)}</div>`}
  const [t,c]=CST[CL.st]||CST[''];
  return head({title:'Sincronização',sub:'Tudo o que você lança fica salvo no aparelho e vai sozinho para a nuvem do laboratório (AWS).',status:[t,c],acts:btn('Sincronizar agora','cSync','','em'),facets:[['Usuário',esc(CL.auth.email||'—')],['A enviar',pend()],['Última sincronização',CL.last?new Date(CL.last).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'—']]})+
@@ -1245,7 +1248,16 @@ function fatForm(id){const s=get('servicos',id);if(!s)return;const F=s.fat||{};
    s.fat={num:v.num,emissao:v.emissao,venc:v.venc,parceiro:v.parceiro,desconto:v.desconto||0};if(v.marcar==='S'&&!s.faturado)s.faturado=v.emissao;if(v.qr==='S'&&!pubOn(s.id))pubCreate(s.id);save();setTimeout(()=>fatGerar(s.id,v.qr==='S'),30)}})}
 // ---------------- painel público (link + QR code) ----------------
 const curBase=()=>{if(inFrame)return '';const u=location.origin+location.pathname.replace(/[^/]*$/,'');return /^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u)?u:''};
-const pubBase=()=>DB.config.pubBase||curBase();
+const pubBase=()=>{const c=curBase();if(/^http:/.test(c))return c;return HOMEOK||c===HOME?HOME:(DB.config.pubBase||c)};
+const oldAddr=()=>!inFrame&&/\.github\.io$/.test(location.hostname)&&curBase()!==HOME;
+function moveIfReady(){if(MOVING||!HOMEOK||!oldAddr()||pend()||CL.busy||S.dirty)return;MOVING=true;const f=location.pathname.split('/').pop()||'';location.replace(HOME+(f==='index.html'?'':f)+location.hash)}
+function homeCheck(){if(inFrame||!/^https:/.test(location.origin)||!navigator.onLine)return;
+ if(curBase()===HOME){if(!HOMEOK){HOMEOK=true;LS.set('labfiv.homeOk',true)}return}
+ if(!oldAddr())return;
+ fetch(HOME+'manifest.json',{cache:'no-store'}).then(r=>{if(!r.ok)return;const was=HOMEOK;HOMEOK=true;LS.set('labfiv.homeOk',true);
+  if(pend()){if(!gated()&&!was)toast('O app mudou para '+HOMEDISP+'. Enviando as alterações pendentes…');if(gated())render();else schedSync()}else moveIfReady()}).catch(()=>{})}
+function afterSync(){if(CL.st!=='ok'||!CL.cur)return;if(curBase()===HOME&&DB.config.pubBase!==HOME&&!gated()){DB.config.pubBase=HOME;save()}moveIfReady()}
+const movedNote=()=>HOMEOK&&oldAddr()&&pend()?`<div class="strip" style="margin-top:16px;text-align:left"><span>O Lab FIV mudou para <b>${esc(HOMEDISP)}</b>. Entre para enviar ${pend()===1?'1 alteração que ficou':pend()+' alterações que ficaram'} neste aparelho. Depois disso, você vai direto para o novo endereço.</span></div>`:'';
 const rnd64=n=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const pubOf=sid=>(DB.pub||[]).find(p=>p.servicoId===sid&&p.tipo!=='empresa');
 const pubOn=sid=>{const p=pubOf(sid);return p&&p.ativo!==false?p:null};
@@ -1263,7 +1275,7 @@ function pubRefresh(){if(PUBBUSY)return;campoRefresh();if(!DB.pub||!DB.pub.lengt
   const cur={};Object.keys(nd).forEach(k=>cur[k]=p[k]);if(JSON.stringify(cur)!==JSON.stringify(nd)){Object.assign(p,nd);p.atualizado=now}}}finally{PUBBUSY=false}}
 function pubCreate(sid){const now=Date.now();DB.pub=DB.pub||[];
  if(!DB.config.pubEmp)DB.config.pubEmp='e'+rnd64(15);if(!DB.pub.some(p=>p.id===DB.config.pubEmp))DB.pub.push({id:DB.config.pubEmp,tipo:'empresa',criado:now});
- const cb=curBase();if(!DB.config.pubBase&&/^https:/.test(cb))DB.config.pubBase=cb;
+ {const pb=pubBase();if(/^https:/.test(pb)&&DB.config.pubBase!==pb)DB.config.pubBase=pb}
  let p=pubOf(sid);if(p){p.ativo=true;p.atualizado=now}else{p={id:rnd64(16),servicoId:sid,criado:now};DB.pub.push(p)}save();return p}
 function qrM(t){const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount();return {n,dark:(r,c)=>q.isDark(r,c)}}
 function qrSvg(t,px){const {n,dark}=qrM(t);let d='';for(let r=0;r<n;r++){let c=0;while(c<n){if(!dark(r,c)){c++;continue}let e=c;while(e<n&&dark(r,e))e++;d+=`M${c+4} ${r+4}h${e-c}v1h-${e-c}z`;c=e}}
@@ -1289,7 +1301,7 @@ function campoRefresh(){if(CAMPOBUSY||!DB.campo||!DB.campo.length)return;CAMPOBU
   const nd=campoSnap(sv),cur={};Object.keys(nd).forEach(k=>cur[k]=c[k]);if(JSON.stringify(cur)!==JSON.stringify(nd)){Object.assign(c,nd);c.atualizado=now}}}finally{CAMPOBUSY=false}}
 function campoCreate(sid){const now=Date.now(),D30=30*864e5;DB.campo=DB.campo||[];DB.pub=DB.pub||[];
  if(!DB.config.pubEmp)DB.config.pubEmp='e'+rnd64(15);if(!DB.pub.some(p=>p.id===DB.config.pubEmp))DB.pub.push({id:DB.config.pubEmp,tipo:'empresa',criado:now});
- const cb=curBase();if(!DB.config.pubBase&&/^https:/.test(cb))DB.config.pubBase=cb;
+ {const pb=pubBase();if(/^https:/.test(pb)&&DB.config.pubBase!==pb)DB.config.pubBase=pb}
  let c=campoOf(sid);if(c){c.ativo=true;c.expira=now+D30;c.atualizado=now}else{c={id:rnd64(16),servicoId:sid,ativo:true,criado:now,expira:now+D30};DB.campo.push(c)}save();return c}
 function campoDlg(sid){const s=get('servicos',sid);if(!s)return;const c=campoOf(sid),on=campoOn(sid),L=campoLink(on);FORM=null;
  const venc=c&&c.expira&&c.expira<Date.now();
@@ -1475,6 +1487,7 @@ if(!LS.get('labfiv.mig3',false)){let m=0;DB.acas.forEach(a=>{if(a.cliv==null&&a.
 setInterval(()=>sync(),60000);window.addEventListener('online',()=>sync());window.addEventListener('offline',()=>{if(CL.cfg){CL.st='off';cloudUI()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 setTimeout(()=>sync(),300);
 route();
+homeCheck();window.addEventListener('online',homeCheck);
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>

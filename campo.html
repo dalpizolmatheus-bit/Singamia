@@ -43,6 +43,10 @@ h3{margin:22px 4px 10px;font-size:16px}
 <main id="app"><div class="sk" style="height:160px"></div><div class="sk" style="height:130px;margin-top:14px"></div></main>
 <input type="file" id="file" accept="image/*" multiple hidden>
 <script>
+(()=>{const H='https://singamia.github.io/labfiv/';if(!/\.github\.io$/.test(location.hostname))return;if(location.origin+location.pathname.replace(/[^/]*$/,'')===H)return;
+ try{const k=new URLSearchParams(location.search).get('k');if(k&&(sessionStorage.getItem('labfiv.campo.'+k)||'[]')!=='[]')return}catch(e){}
+ fetch(H+'manifest.json',{cache:'no-store'}).then(r=>{if(r.ok)location.replace(H+location.pathname.split('/').pop()+location.search+location.hash)}).catch(()=>{})})(); // endereço antigo → novo
+
 (()=>{
 const API='https://b9oey9ea62.execute-api.sa-east-1.amazonaws.com'; // AWS do laboratório (pilha labfiv)
 const qs=new URLSearchParams(location.search),K=qs.get('k')||'';
